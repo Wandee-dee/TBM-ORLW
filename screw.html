@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ORLW Screw · Muck</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* same look as Segment Planner: light panels, orange accent, mono numbers */
+*{box-sizing:border-box;min-width:0}
+:root{--bg:#eef0ee;--panel:#fbfcfb;--ink:#17201d;--mute:#5b6863;--line:#cdd4d0;--accent:#c45a0a;--ok:#2d7a4b;--bad:#b3261e;--badbg:#fbe3e1;--okbg:#e2f1e7;
+--ui:'IBM Plex Sans Thai',system-ui,sans-serif;--num:'IBM Plex Mono',ui-monospace,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121614;--panel:#1a201d;--ink:#e7ede9;--mute:#9aa8a1;--line:#323c37;--accent:#f08a3c;--ok:#6cc48c;--bad:#ff8a80;--badbg:#42201d;--okbg:#1d3326;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121614;--panel:#1a201d;--ink:#e7ede9;--mute:#9aa8a1;--line:#323c37;--accent:#f08a3c;--ok:#6cc48c;--bad:#ff8a80;--badbg:#42201d;--okbg:#1d3326;color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--ui);padding-block:16px 32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:1040px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+h1{font-size:22px;margin:0}h2{font-size:16px;margin:0 0 10px}h3{font-size:14px;margin:14px 0 6px}p{margin:0}
+.sub{color:var(--mute);font-size:13px}
+section{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+label{display:flex;flex-direction:column;justify-content:flex-end;gap:3px;font-size:13px;color:var(--mute)}
+input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:6px 8px}
+input[type=number]{font-family:var(--num);width:100%}
+input[type=range]{accent-color:var(--accent);padding:0;border:0;background:none}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.res{display:flex;flex-wrap:wrap;gap:10px 28px;margin-top:12px}
+.stat{display:flex;flex-direction:column}.stat b{font:600 20px var(--num)}.stat span{font-size:12px;color:var(--mute)}
+.msg{margin-top:12px;border-radius:4px;padding:8px 12px;font-weight:500}
+.msg.bad{background:var(--badbg);color:var(--bad)}.msg.ok{background:var(--okbg);color:var(--ok)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:16px;align-items:start}
+@media(max-width:720px){.two{grid-template-columns:1fr}}
+svg.sec{width:100%;max-width:260px;height:auto;justify-self:center}
+.scroll{overflow-x:auto;margin-top:8px}
+table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}
+th,td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+th{font-weight:500;color:var(--mute);font-size:12px}td{font-family:var(--num)}
+td.bad{background:var(--badbg);color:var(--bad);font-weight:600}
+tr.cur td{font-weight:700;background:var(--bg)}
+details summary{cursor:pointer;font-weight:600}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Screw conveyor · Muck</h1>
+<p class="sub">rpm ที่ต้องใช้ตามความเร็วเจาะ ตาม Screw_Speed_Guideline R.2 · ค่าที่กรอกบันทึกไว้ในเครื่องนี้</p></header>
+<section aria-labelledby="h-sc">
+ <h2 id="h-sc">rpm ที่ต้องใช้ตามความเร็วเจาะ</h2>
+ <div class="form">
+  <label>ความเร็วเจาะ (mm/min) <b id="vsv" style="color:var(--ink);font-family:var(--num)"></b><input type="range" id="sv" min="0" max="60" step="1"></label>
+  <label>Fill ratio <b id="fsv" style="color:var(--ink);font-family:var(--num)"></b><input type="range" id="sf" min="0.5" max="1" step="0.05"></label>
+  <label>Bulk factor<input type="number" id="sb" step="0.05"></label>
+  <label>ความหนาแน่นดินในที่ (t/m³)<input type="number" id="sd" step="0.05"></label>
+ </div>
+ <details id="fexp" style="margin-top:12px;border:1px solid var(--line);border-radius:4px;padding:10px 12px;background:var(--bg)" open><summary>Fill ratio คืออะไร</summary>
+  <div style="margin-top:8px;display:grid;gap:6px;font-size:14px">
+   <p><b>Fill ratio = สัดส่วนที่ดินเต็มช่องเกลียวของ screw</b> แต่ละรอบที่ auger หมุน ช่องระหว่างใบเกลียว (pitch 0.55 m, Ø0.70 m) จะพาดินออกได้ปริมาตรหนึ่ง ถ้าดินเต็มช่องพอดี = fill 1.00 ได้ประมาณ 0.184 m³ ต่อรอบ (160 m³/h ที่ 14.5 rpm ตาม spec)</p>
+   <p>ถ้าดินอยู่แค่ 80% ของช่อง (fill 0.80) แต่ละรอบพาดินได้ 80% ต้องหมุนเร็วขึ้น 1 ÷ 0.8 = 1.25 เท่า เพื่อคายดินให้ทันความเร็วเจาะเท่าเดิม</p>
+   <p><b>ทำไมหน้างานไม่ถึง 1.00:</b> ดินเหนียวติดใบแล้วหมุนตามใบไม่ไหลไปข้างหน้า · ดินไหลย้อนเมื่อดินเหลวหรือ pressure ใน chamber ต่ำ · มี foam อากาศ น้ำแทรก · ดินแห้งเป็นก้อนไม่อัดแน่น</p>
+   <p><b>ค่าเริ่มต้นสำหรับวางแผน:</b> ทราย / ทรายปนตะกอนที่ปรับสภาพดี 0.80–0.90 · ดินเหนียวแข็งติดใบ (Bangkok stiff clay) 0.60–0.70 · 1.00 เป็นขอบบนทางทฤษฎี ไม่ควรวางแผนจากค่านี้</p>
+   <p><b>หาค่าจริง:</b> fill = ปริมาตรดินที่ออกจริง ÷ ปริมาตรที่ screw ขนได้ตามรอบที่หมุน (ใช้ "หา fill ratio จริงจากน้ำหนัก muck" ด้านล่าง หรือ ≈ 6.7 ÷ rpm เฉลี่ยจากค่าอ้างอิง)</p>
+   <p><b>หน้างาน:</b> ถ้า screw หมุนใกล้ max แล้ว pressure ใน chamber ยังขึ้น แปลว่า fill จริงต่ำกว่าที่คิด ให้ลดความเร็วเจาะ · ถ้า fill ต่ำลงผิดปกติเทียบริงก่อน ตรวจ foam / polymer ดินติดใบ หรือใบ auger สึก</p>
+  </div>
+ </details>
+ <div class="res" id="sres2"></div>
+ <div id="smsg" class="msg" hidden></div>
+ <svg id="sch" viewBox="0 0 720 330" style="width:100%;height:auto;margin-top:12px" role="img" aria-label="กราฟ screw rpm ที่ต้องใช้เทียบความเร็วเจาะ แยกตาม fill ratio"></svg>
+ <p class="sub" style="margin-top:6px">เส้นทึบ = rpm ที่ต้องใช้ตาม fill ratio (เส้นหนา = ค่าที่เลือก) · เส้นประ = rpm สูงสุดของแต่ละโหมด · เส้นแนวตั้ง = ความเร็วที่ตั้งไว้ · rpm = พื้นที่หน้าตัด × ความเร็ว × bulk ÷ (m³/min ต่อ rpm × fill) ตาม Screw_Speed_Guideline R.2 (Shigemura + UGITEC spec §2.6.1) · ยังไม่รวมปริมาตร foam / additive · การคุมจริงยังยึด earth pressure ใน chamber เป็นหลัก</p>
+ <details style="margin-top:12px"><summary>Spec screw conveyor (UGITEC, fill 100%)</summary>
+  <div class="scroll"><table><thead><tr><th style="text-align:left">โหมด</th><th>rpm สูงสุด</th><th>ความจุสูงสุด (m³/h)</th><th>m³/min ต่อ rpm</th><th>ความเร็วเจาะสูงสุดที่ fill นี้ (mm/min)</th></tr></thead><tbody id="smode"></tbody></table></div>
+  <p class="sub" style="margin-top:6px">auger Ø0.70 m · pitch 0.55 m · แก้ rpm / ความจุได้ในตาราง</p>
+ </details>
+ <details style="margin-top:12px"><summary>หา fill ratio จริงจากน้ำหนัก muck ต่อริง</summary>
+  <div class="form" style="margin-top:8px">
+   <label>น้ำหนัก muck ต่อริง (t)<input type="number" id="bw" step="1"></label>
+   <label>screw rpm เฉลี่ยขณะขุด<input type="number" id="br" step="0.1"></label>
+   <label>เวลาขุดสุทธิต่อริง (min)<input type="number" id="bt" step="1"></label>
+  </div>
+  <div class="res" id="bres"></div>
+  <p class="sub" style="margin-top:6px">fill = (น้ำหนัก ÷ ความหนาแน่น × bulk) ÷ (rpm × m³/min ต่อ rpm ของ High speed × เวลา) · ใช้ค่าเฉลี่ยในช่วงดินเดียวกันมาตั้ง fill ratio ด้านบน · ค่าแนะนำเริ่มต้น: ทรายที่ปรับสภาพดี 0.8–0.9, ดินเหนียวแข็งติดใบ 0.6–0.7</p>
+ </details>
+</section>
+
+<section aria-labelledby="h-ref">
+ <h2 id="h-ref">ค่าอ้างอิงจากหน้างาน TBM1 EB (R3–R75)</h2>
+ <div class="res" style="margin-top:0">
+  <div class="stat"><b>~29 mm/min</b><span>ความเร็วเจาะเฉลี่ย (median)</span></div>
+  <div class="stat"><b>~48 min</b><span>เวลาเจาะต่อริง</span></div>
+  <div class="stat"><b>~58 m³</b><span>muck ใน skip ต่อริง</span></div>
+  <div class="stat"><b>~1.22</b><span>bulk (skip ÷ ดินในที่ 48 m³) รวม foam/additive</span></div>
+  <div class="stat"><b>~82 t</b><span>น้ำหนัก muck ต่อริง (gantry crane)</span></div>
+  <div class="stat"><b>~6.7 rpm</b><span>screw rpm ที่ต้องใช้ถ้า fill 100%</span></div>
+ </div>
+ <p class="sub" style="margin-top:10px">จาก TBM_1 Muck Skip Volume Record (69 ริง, ณ 11 ธ.ค. 2026) · ระดับ skip เป็นการกะด้วยตา · fill ratio จริง ≈ 6.7 ÷ screw rpm เฉลี่ยขณะเจาะ เช่น 8 rpm → 0.84, 10 rpm → 0.67 · ค่าคงที่ ไม่ได้ link กับไฟล์</p>
+ <div style="margin-top:10px"><button type="button" id="useref" style="font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer">ใช้ค่าอ้างอิง (29 mm/min, bulk 1.22)</button></div>
+</section>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const IDS=['sv','sf','sb','sd','bw','br','bt'];
+const MIDS=['m0r','m0c','m1r','m1c','m2r','m2c'];
+const DEF={sv:'40',sf:'0.8',sb:'1.3',sd:'1.9',bw:'82',br:'8',bt:'48'};
+const KEY='orlw-screw';let st={};
+try{st=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+if(!Object.keys(st).length){try{const o=JSON.parse(localStorage.getItem('orlw-calc')||'{}');IDS.concat(MIDS).forEach(k=>{if(o[k]!==undefined)st[k]=o[k]})}catch(e){}}
+IDS.forEach(i=>{$(i).value=st[i]!==undefined?st[i]:(DEF[i]||'')});
+const save=()=>{const o={};IDS.concat(MIDS).forEach(i=>{if($(i))o[i]=$(i).value});try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}};
+const num=i=>{const x=parseFloat($(i).value);return isFinite(x)?x:null};
+const stat=(v,l,c)=>`<div class="stat"><b${c?` style="color:${c}"`:''}>${v}</b><span>${l}</span></div>`;
+
+// ---- Screw conveyor ----
+const MODES=[['High speed','m0',14.5,160],['High torque 1','m1',12.5,138],['High torque 2','m2',7.3,80]];
+$('smode').innerHTML=MODES.map(([n,k])=>`<tr><td style="text-align:left;font-family:var(--ui)">${n}</td><td><input type="number" id="${k}r" step="0.1" style="width:80px"></td><td><input type="number" id="${k}c" step="1" style="width:80px"></td><td id="${k}q"></td><td id="${k}v"></td></tr>`).join('');
+MODES.forEach(([n,k,r,c])=>{const sr=st[k+'r'],sc=st[k+'c'];$(k+'r').value=sr!==undefined&&sr!==''?sr:r;$(k+'c').value=sc!==undefined&&sc!==''?sc:c});
+const AREA=Math.PI*6.61*6.61/4;
+function screw(){
+ const v=num('sv')??0,f=num('sf')||0.8,b=num('sb')||1.3,d=num('sd')||1.9;$('vsv').textContent=v;$('fsv').textContent=f.toFixed(2);
+ const M=MODES.map(([n,k])=>{const r=num(k+'r')||1,c=num(k+'c')||1,q=c/60/r;return {n,k,r,q,vmax:q*f*r/(AREA*b)*1000}});
+ M.forEach(m=>{$(m.k+'q').textContent=m.q.toFixed(4);$(m.k+'v').textContent=m.vmax.toFixed(1)});
+ const vol=AREA*v/1000,bulk=vol*b,q0=M[0].q;
+ let h=M.map(m=>{const rpm=bulk/(m.q*f),over=rpm>m.r;return stat(`${rpm.toFixed(1)} / ${m.r}`,m.n+' rpm ('+Math.round(rpm/m.r*100)+'%'+(over?' เกิน max':'')+')',over?'var(--bad)':'')}).join('');
+ h+=stat((bulk*60).toFixed(0)+' m³/h','ดินออก (หลังคลายตัว)')+stat((vol*d*60).toFixed(0)+' t/h','น้ำหนักดินต่อชั่วโมง')+stat(v>0?(1400/v).toFixed(0)+' min':'–','เวลาเจาะ 1 ริง (1.4 ม.)')+stat((AREA*1.4*d).toFixed(0)+' t','ดินต่อริง (ในที่)');
+ $('sres2').innerHTML=h;
+ const ok=M.filter(m=>bulk/(m.q*f)<=m.r).map(m=>m.n),m=$('smsg');m.hidden=v<=0;
+ m.className='msg '+(ok.length===3?'ok':'bad');
+ m.textContent=ok.length===3?`ที่ ${v} mm/min fill ${f.toFixed(2)} ใช้ได้ทุกโหมด`:ok.length?`ที่ ${v} mm/min fill ${f.toFixed(2)} ใช้ได้เฉพาะ ${ok.join(', ')} · โหมดอื่น screw คายดินไม่ทัน`:`ที่ ${v} mm/min fill ${f.toFixed(2)} screw คายดินไม่ทันทุกโหมด ต้องลดความเร็ว (สูงสุด ${M[0].vmax.toFixed(0)} mm/min ที่ High speed)`;
+ // chart
+ const W=$('sch').getBoundingClientRect().width<500?430:720,H=W<500?300:330,L=48,R=56,T=14,B=40,pw=W-L-R,ph=H-T-B,ymax=20,X=x=>L+x/60*pw,Y=y=>T+ph-Math.min(y,ymax)/ymax*ph;
+ let g='';
+ for(let y=0;y<=ymax;y+=5)g+=`<line x1="${L}" x2="${L+pw}" y1="${Y(y)}" y2="${Y(y)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(y)+4}" text-anchor="end" font-size="12" fill="var(--mute)" font-family="var(--num)">${y}</text>`;
+ for(let x=0;x<=60;x+=10)g+=`<text x="${X(x)}" y="${T+ph+16}" text-anchor="middle" font-size="12" fill="var(--mute)" font-family="var(--num)">${x}</text>`;
+ g+=`<text x="${L+pw/2}" y="${H-4}" text-anchor="middle" font-size="12" fill="var(--mute)">ความเร็วเจาะ (mm/min)</text><text x="12" y="${T+ph/2}" font-size="12" fill="var(--mute)" transform="rotate(-90 12 ${T+ph/2})" text-anchor="middle">screw rpm</text>`;
+ const modeCol=['var(--ink)','var(--mute)','var(--bad)'];
+ M.forEach((m,i)=>{g+=`<line x1="${L}" x2="${L+pw}" y1="${Y(m.r)}" y2="${Y(m.r)}" stroke="${modeCol[i]}" stroke-dasharray="6 4" stroke-width="1.5"/><text x="${L+6}" y="${Y(m.r)-5}" font-size="12" fill="${modeCol[i]}">${m.n} max ${m.r} rpm</text>`});
+ const fills=[...new Set([1,0.9,0.8,0.7,0.6,Math.round(f*100)/100])].sort((a,b)=>b-a);
+ fills.forEach(ff=>{const cur=Math.abs(ff-f)<1e-6,end=Math.min(60,ymax*q0*ff/(AREA*b)*1000);
+  g+=`<line x1="${X(0)}" y1="${Y(0)}" x2="${X(end)}" y2="${Y(AREA*end/1000*b/(q0*ff))}" stroke="var(--accent)" stroke-width="${cur?3:1.2}" opacity="${cur?1:.45}"/>`;
+  const lx=X(end),ly=Y(AREA*end/1000*b/(q0*ff));g+=`<text x="${end>=59.9?lx+6:lx+4}" y="${end>=59.9?ly+4:ly+12}" font-size="11" fill="var(--accent)" opacity="${cur?1:.7}" font-weight="${cur?700:400}">fill ${ff.toFixed(2)}</text>`});
+ if(v>0){const rq=bulk/(q0*f);g+=`<line x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${T+ph}" stroke="var(--ink)" stroke-width="1"/><circle cx="${X(v)}" cy="${Y(rq)}" r="5" fill="var(--accent)"/><text x="${X(v)+(v>45?-8:8)}" y="${Math.max(Y(rq)-8,T+12)}" text-anchor="${v>45?'end':'start'}" font-size="13" font-weight="700" fill="var(--ink)" stroke="var(--panel)" stroke-width="4" paint-order="stroke" font-family="var(--num)">${rq.toFixed(1)} rpm</text>`}
+ g+=`<rect x="${L}" y="${T}" width="${pw}" height="${ph}" fill="none" stroke="var(--line)"/>`;
+ $('sch').setAttribute('viewBox',`0 0 ${W} ${H}`);$('sch').innerHTML=g;
+ // back-calc
+ const w=num('bw'),br=num('br'),bt=num('bt');
+ if(w&&br&&bt){const vb=w/d*b,cap=br*q0*bt,fr=vb/cap;$('bres').innerHTML=stat((w/d).toFixed(1)+' m³','ดินในที่')+stat(vb.toFixed(1)+' m³','หลังคลายตัว')+stat(cap.toFixed(1)+' m³','screw ขนได้ที่ fill 100%')+stat(fr.toFixed(2),'fill ratio จริง')}
+ else $('bres').innerHTML='<span class="sub">กรอกครบ 3 ช่อง</span>';
+}
+['sv','sf','sb','sd','bw','br','bt','m0r','m0c','m1r','m1c','m2r','m2c'].forEach(i=>$(i).addEventListener('input',()=>{screw();save()}));
+screw();
+let rw=0;addEventListener('resize',()=>{clearTimeout(rw);rw=setTimeout(screw,150)});
+$('useref').addEventListener('click',()=>{$('sv').value=29;$('sb').value=1.22;screw();save()});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TBM Conditioning Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;700&family=IBM+Plex+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: site engineer's working tool – direct, numeric, no decoration
+   IDEA: the TBM operator panel + a ring-by-ring setting card
+   PICTURE: cutterhead face with the 5 injection ports, flow per port written on it
+   COLOUR/TYPE: concrete white / tunnel charcoal, safety orange (foam) + blue (additive); IBM Plex Sans Thai
+   LAYOUT: inputs left, live result right; per-port table, soil table and ring check below */
+:root{color-scheme:light dark;--bg:light-dark(#f3f2ef,#121417);--card:light-dark(#ffffff,#1b1e22);--ink:light-dark(#16191d,#eceae6);--mut:light-dark(#5d636b,#9aa1a9);--line:light-dark(#dcd9d3,#2c3137);--acc:#ff6a13;--add:#3aa0e0;--ok:light-dark(#1f7a4a,#5fd08f);--bad:light-dark(#c0392b,#ff7b6b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Thai","IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,3.5vw,48px) max(4vw,16px);max-width:1240px;margin:0 auto}
+h1{font-size:clamp(28px,4vw,42px);line-height:1.1;margin:0 0 6px;text-wrap:balance}
+h2{font-size:22px;margin:0 0 10px}
+.mut{color:var(--mut);font-size:14px}
+input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%;min-height:44px}
+input[type=checkbox]{width:22px;min-height:22px;height:22px;accent-color:var(--add)}
+input:focus,select:focus,button:focus{outline:3px solid var(--acc);outline-offset:1px}
+button{font:inherit;min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+label{display:block;font-size:14px;color:var(--mut);margin-bottom:3px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:560px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.sec{font-weight:700;margin:16px 0 8px;font-size:15px;border-top:1px solid var(--line);padding-top:12px}
+.ctrl .head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}
+.sls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 26px;margin-top:10px}
+@media(max-width:700px){.sls{grid-template-columns:minmax(0,1fr)}}
+.sl{padding:8px 0 4px;border-bottom:1px solid var(--line)}
+.sl .lab{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sl .lab label{margin:0;font-size:15px;color:var(--ink);font-weight:600}
+.sl .lab input{width:96px;min-height:40px;padding:4px 8px;text-align:right;font-weight:700;font-size:18px}
+.sl .u{font-size:13px;color:var(--mut);margin-left:4px;white-space:nowrap}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:36px;padding:0;border:0;background:transparent;min-height:36px;accent-color:var(--acc)}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:var(--line)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-10px;border-radius:50%;background:var(--acc);border:3px solid var(--card);box-shadow:0 1px 3px #0005}
+input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:var(--line)}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:var(--acc);border:3px solid var(--card)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}
+.chips button{min-height:36px;padding:4px 12px;border-radius:18px;font-size:14px}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{flex:1;border:0;border-radius:0;min-height:40px}
+.seg button[aria-pressed=true]{background:var(--add);color:#03131f;font-weight:700}
+details.adv{margin-top:12px}
+details.adv summary{list-style:none;cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.res{background:#1b1f24;color:#f1efea;border-radius:14px;padding:16px;border:0;margin-top:16px}
+.res .mut{color:#a7aeb6}
+.res h2{font-size:17px;margin:0 0 8px}
+.flows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
+@media(max-width:640px){.flows{grid-template-columns:minmax(0,1fr)}}
+.flows .res{margin-top:0}
+.flows svg{display:block;width:100%;max-width:420px;margin:0 auto}
+.mini{width:100%;border-collapse:collapse;margin-top:8px}
+.mini td,.mini th{padding:5px 6px;border-bottom:1px solid #333a42;text-align:right;font-size:14px;white-space:nowrap}
+.mini td:first-child,.mini th:first-child{text-align:left}
+.mini th{font-size:12px;color:#a7aeb6;font-weight:500}
+.face{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(max-width:560px){.big{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.k{background:#262b31;border-radius:10px;padding:10px 12px}
+.k b{display:block;font-size:clamp(20px,2.6vw,28px);line-height:1.1;font-family:"IBM Plex Sans",sans-serif}
+.k span{font-size:13px;color:#a7aeb6}
+.k.hl{background:var(--acc);color:#1a0e05}.k.hl span{color:#3a1c06}
+.k.ad{background:var(--add);color:#03131f}.k.ad span{color:#06324f}
+.res table{border-collapse:collapse;width:100%}
+.res td,.res th{padding:6px 8px;border-bottom:1px solid #333a42;text-align:right;font-size:15px}
+.res td:first-child,.res th:first-child{text-align:left}
+.res th{font-size:13px;color:#a7aeb6;font-weight:500}
+@media(max-width:560px){.res td,.res th{font-size:13px;padding:5px 4px}}
+.res .tw{background:#262b31;border-color:#333a42}
+.res .tw td,.res .tw th{border-bottom-color:#333a42;color:#f1efea}
+.res .tw th{color:#a7aeb6}
+.res .panel{background:#262b31;border-color:#333a42;color:#f1efea}
+.res label{color:#a7aeb6}
+.res .o{background:#262b31;border-color:#333a42;color:#f1efea}
+.res .o small{color:#a7aeb6}
+.res .o.g{border-color:#5fd08f}.res .o.r{border-color:#ff7b6b}
+.res .note{background:#2a1c12;color:#f1efea}
+.res .warn{color:#ff9b8b}
+.res .up .drop{border-color:#3a4048;color:#f1efea}
+.res button{background:#262b31;color:#f1efea;border-color:#3a4048}
+.res .up .go{background:var(--acc);color:#1a0e05}
+.res input:not([type=range]):not([type=checkbox]):not([type=file]),.res select{background:#fff;color:#16191d;border-color:#3a4048}
+.res input[readonly]{background:#cfd4da}
+.lowcard{margin-top:16px}
+section.band:not(:last-of-type){padding-bottom:0}
+.tw input[type=number],.tw input:not([type]){width:68px!important;min-height:38px;padding:4px 6px;font-size:15px}
+.tw th{white-space:normal!important;line-height:1.25;vertical-align:bottom;min-width:56px}
+#st_tbl td.mut{white-space:normal;min-width:180px;font-size:13px}
+@media(max-width:560px){
+ .chk{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px}
+ .out{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}
+ .o{padding:8px 10px}.o b{font-size:18px}.o b.num{white-space:normal}.o small{font-size:12px}
+ .tw td,.tw th{font-size:13px;padding:5px 5px}
+ .tw input[type=number],.tw input:not([type]){width:58px!important}
+}
+details.info{margin-top:6px}
+details.info>summary{list-style:none;cursor:pointer;font-size:13px;color:var(--mut);min-height:32px;display:flex;align-items:center;gap:6px}
+details.info>summary::before{content:"▸";transition:transform .15s}
+details.info[open]>summary::before{transform:rotate(90deg)}
+.res details.info>summary{color:#a7aeb6}
+details.info>div,details.info>p{font-size:13px}
+details.fold>summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px}
+details.fold>summary h2{margin:0;font-size:19px;line-height:1.25}
+details.fold>summary .mut{white-space:nowrap;font-size:12px;margin-left:auto}
+details.fold{border:0;padding:0}
+@media(max-width:560px){details.fold>summary .mut{display:none}details.fold>summary h2{font-size:17px}}
+details.fold>summary::before{content:"▸";font-weight:700;transition:transform .15s}
+details.fold[open]>summary::before{transform:rotate(90deg)}
+.bar{position:relative;height:16px;background:#333a42;border-radius:8px;margin:8px 0 2px}
+.bar i{position:absolute;top:0;bottom:0;background:#3d6b55;border-radius:8px}
+.bar em{position:absolute;top:-4px;width:4px;height:24px;background:var(--acc);border-radius:2px}
+</style>
+<section class="band">
+  <h1>Foam / Additive / Grout · ค่าที่ต้องตั้งต่อ port</h1>
+  <p class="mut">ORLW TBM#1 · Ø 6.61 m · Foam 3 port (W2, W4, W5) · Additive 2 port (W3, W1) · Grout 4 port · เลื่อนแถบหรือพิมพ์ตัวเลข ค่าด้านล่างจะเปลี่ยนทันที</p>
+
+  <form class="panel ctrl" id="f" onsubmit="return false">
+    <div class="head">
+      <div><label for="soil">ชั้นดินที่หน้าอุโมงค์</label><select id="soil"></select></div>
+      <button type="button" id="reset">ใช้ค่าชั้นดิน</button>
+    </div>
+    <div class="sls">
+      <div class="sl">
+        <div class="lab"><label for="sp">Speed</label><span><input id="sp" type="number" step="0.5" value="40" inputmode="decimal"><span class="u">mm/min</span></span></div>
+        <input type="range" data-for="sp" min="0" max="60" step="1" aria-label="Speed slider">
+        <div class="chips" id="spchips"><button type="button" data-v="15">15</button><button type="button" data-v="20">20</button><button type="button" data-v="25">25</button><button type="button" data-v="30">30</button><button type="button" data-v="40">40</button><button type="button" data-v="50">50</button></div>
+      </div>
+      <div class="sl">
+        <div class="lab"><label for="ep">Earth pressure</label><span><input id="ep" type="number" step="0.05" value="2.1" inputmode="decimal"><span class="u">bar</span></span></div>
+        <input type="range" data-for="ep" min="0" max="5" step="0.05" aria-label="Earth pressure slider">
+      </div>
+      <div class="sl">
+        <div class="lab"><label for="fir">FIR foam</label><span><input id="fir" type="number" step="1" min="0" max="50" inputmode="decimal"><span class="u">%</span></span></div>
+        <input type="range" data-for="fir" min="0" max="50" step="1" aria-label="FIR slider">
+      </div>
+      <div class="sl">
+        <div class="lab"><label for="fer">FER (expansion)</label><span><input id="fer" type="number" step="0.5" min="1" max="10" inputmode="decimal"><span class="u">เท่า</span></span></div>
+        <input type="range" data-for="fer" min="1" max="10" step="0.5" aria-label="FER slider">
+      </div>
+      <div class="sl">
+        <div class="lab"><label for="ar">Additive ratio</label><span><input id="ar" type="number" step="0.5" min="0" max="30" inputmode="decimal"><span class="u">%</span></span></div>
+        <input type="range" data-for="ar" min="0" max="30" step="0.5" aria-label="Additive slider">
+        <div class="seg" role="group" aria-label="ของเหลวที่ฉีด"><button type="button" id="mW" aria-pressed="true">น้ำ</button><button type="button" id="mP" aria-pressed="false">Polymer</button></div>
+      </div>
+      <div class="sl">
+        <div class="lab"><label for="gr">Grouting ratio</label><span><input id="gr" type="number" step="1" value="110" inputmode="decimal"><span class="u">%</span></span></div>
+        <input type="range" data-for="gr" min="80" max="150" step="1" aria-label="Grouting ratio slider">
+      </div>
+    </div>
+    <details class="adv">
+      <summary>▸ ตั้งค่าเครื่องและค่าอื่นๆ (แตะเพื่อเปิด)</summary>
+      <div class="grid2">
+        <div><label for="D">Ø หัวเจาะ (m)</label><input id="D" type="number" step="0.01" value="6.61"></div>
+        <div><label for="st">Net stroke ต่อ ring (m)</label><input id="st" type="number" step="0.01" value="1.40"></div>
+        <div><label for="sod">Segment O.D (m)</label><input id="sod" type="number" step="0.001" value="6.300"></div>
+        <div><label for="dp">แรงดันลมเผื่อเหนือ EP (bar)</label><input id="dp" type="number" step="0.1" value="0.5"></div>
+        <div><label for="ga">Grout A : B — A</label><input id="ga" type="number" step="0.5" value="92"></div>
+        <div><label for="gb">Grout A : B — B</label><input id="gb" type="number" step="0.5" value="8"></div>
+        <div><label for="cf">Foam agent c<sub>f</sub> (%)</label><input id="cf" type="number" step="0.1"></div>
+        <div id="pcw"><label for="pc">ความเข้มข้น polymer ในน้ำ (%)</label><input id="pc" type="number" step="0.01" value="0.1"></div>
+        <div><label for="basis">FIR / FER คิดจาก</label><select id="basis"><option value="atm">ปริมาณที่ออกจากปั๊ม (= Enzan, NL)</option><option value="ch">ปริมาตรใน chamber (แบบ Excel)</option></select></div>
+        <div><label for="pa">ความดันบรรยากาศ (bar)</label><input id="pa" type="number" step="0.001" value="1.0"></div>
+        <div><label for="irm">"INJECTION RATIO" บนจอ คือ</label><select id="irm"><option value="line">ค่าของแต่ละ line (ยืนยันจาก ring 1–2)</option><option value="tot">ค่ารวมทั้งเครื่อง</option></select></div>
+        <div><label for="erm">"EXPANSION RATIO" บนจอ คือ</label><select id="erm"><option value="as">Air (NL) : Solution</option><option value="fs">Foam : Solution (ฐานที่เลือก)</option></select></div>
+        <div><label for="capF">Foam pump สูงสุด (L/min ต่อปั๊ม, solution)</label><input id="capF" type="number" step="1" value="50"></div>
+        <div><label for="capA">Additive pump สูงสุด (L/min ต่อปั๊ม)</label><input id="capA" type="number" step="1" value="200"></div>
+        <div><label for="rd">Ring ต่อวัน (สำหรับสั่งของ)</label><input id="rd" type="number" step="1" value="12"></div>
+        <div><label for="rho">ความหนาแน่นดิน in-situ (t/m³)</label><input id="rho" type="number" step="0.01" value="1.75"></div>
+      </div>
+    </details>
+  </form>
+  <script>
+  {const sync=()=>document.querySelectorAll('input[type=range][data-for]').forEach(r=>{const n=document.getElementById(r.dataset.for);if(n&&n.value!=="")r.value=n.value});
+   document.querySelectorAll('input[type=range][data-for]').forEach(r=>r.addEventListener('input',()=>{const n=document.getElementById(r.dataset.for);n.value=r.value;n.dispatchEvent(new Event('input',{bubbles:true}))}));
+   document.querySelectorAll('#spchips button').forEach(b=>b.addEventListener('click',()=>{const n=document.getElementById('sp');n.value=b.dataset.v;n.dispatchEvent(new Event('input',{bubbles:true}))}));
+   window.__syncRanges=sync;}
+  </script>
+
+  <div class="flows" aria-live="polite">
+    <div class="res">
+      <h2>Foam + Additive · หัวเจาะ</h2>
+      <svg viewBox="-48 0 356 260" role="img" aria-label="ตำแหน่ง port บนหัวเจาะ TBM#1 พร้อมอัตราไหลต่อ port">
+        <defs><clipPath id="cc"><circle cx="130" cy="130" r="112"/></clipPath></defs>
+        <g clip-path="url(#cc)" id="layers"></g>
+        <circle cx="130" cy="130" r="112" fill="none" stroke="#f1efea" stroke-width="3"/>
+        <g stroke="#f1efea" stroke-width="1.5" opacity=".45">
+          <line x1="130" y1="18" x2="130" y2="242"/><line x1="18" y1="130" x2="242" y2="130"/>
+          <line x1="51" y1="51" x2="209" y2="209"/><line x1="209" y1="51" x2="51" y2="209"/></g>
+        <g id="ports"></g>
+      </svg>
+      <table class="mini"><thead><tr><th>Port</th><th>Solution</th><th>Air</th><th>Additive</th></tr></thead><tbody id="fmini"></tbody></table>
+    </div>
+    <div class="res">
+      <h2>Backfill grout · tail</h2>
+      <svg viewBox="-48 0 356 260" role="img" aria-label="ตำแหน่ง port grout 4 จุด พร้อมอัตราไหลต่อ port">
+        <circle cx="130" cy="130" r="104" fill="#5b4a3a"/>
+        <circle cx="130" cy="130" r="88" fill="#3a4048" stroke="#cfd4da" stroke-width="2"/>
+        <circle cx="130" cy="130" r="104" fill="none" stroke="#f1efea" stroke-width="3"/>
+        <g stroke="#cfd4da" stroke-width="1" opacity=".5"><line x1="130" y1="42" x2="130" y2="218"/><line x1="42" y1="130" x2="218" y2="130"/></g>
+        <text x="130" y="126" text-anchor="middle" font-size="11" fill="#cfd4da">Segment</text>
+        <text x="130" y="140" text-anchor="middle" font-size="11" fill="#cfd4da">O.D 6.300</text>
+        <text x="130" y="20" text-anchor="middle" font-size="10" fill="#d9b48a">tail void (ขยายให้เห็น)</text>
+        <g id="gports"></g>
+      </svg>
+      <table class="mini"><thead><tr><th>Port</th><th>A</th><th>B</th><th>A + B</th></tr></thead><tbody id="gmini"></tbody></table>
+    </div>
+  </div>
+
+
+  <style>
+  .fig{position:relative;height:340px}
+  .fig>svg{position:absolute;inset:0;width:100%;height:100%}
+  @media(max-width:560px){.fig{height:280px}}
+  .tg{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 4px}
+  .tg button{min-height:36px;padding:4px 12px;border-radius:18px;font-size:14px;background:#262b31;color:#f1efea;border:1px solid #3a4048}
+  .tg button[aria-pressed=false]{opacity:.45}
+  .tg button i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:0}
+  @media(max-width:560px){#svin{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+  .rd{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
+  .rd5{grid-template-columns:repeat(5,minmax(0,1fr))}
+  @media(max-width:560px){.rd{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .rd div{background:#262b31;border-radius:8px;padding:8px 10px;font-size:13px;color:#a7aeb6}
+  .rd b{display:block;font-size:20px;color:#f1efea;font-family:"IBM Plex Sans",sans-serif}
+  </style>
+  <div class="res">
+    <h2>Flow และปริมาณสะสม ตาม net stroke</h2>
+    <details class="info"><summary>คำอธิบาย</summary><div class="mut">เส้นประ = flow (แกนซ้าย, L/min หรือ NL/min) · เส้นทึบ = ปริมาณสะสม (แกนขวา, m³) · คิดที่ speed คงที่ตามที่ตั้งไว้</div></details>
+    <div class="tg" id="chser"></div>
+    <div class="tg"><span class="mut" style="align-self:center">แสดงเป็น</span>
+      <button type="button" id="cvP" aria-pressed="true">ต่อ port</button><button type="button" id="cvT" aria-pressed="false">รวมทุก port</button></div>
+    <div class="fig"><svg id="chart" role="img" aria-label="กราฟ flow และปริมาณสะสมตาม net stroke"></svg></div>
+    <div class="sl" style="border:0">
+      <div class="lab"><label for="cx" style="color:#f1efea">อ่านค่าที่ net stroke</label><span><input id="cx" type="number" step="10" value="1400" inputmode="decimal"><span class="u">mm</span></span></div>
+      <input type="range" id="cxr" min="0" max="1600" step="10" value="1400" aria-label="net stroke สำหรับอ่านค่า">
+    </div>
+    <details class="info"><summary>คำอธิบาย</summary><div class="mut" id="cxtx"></div></details>
+    <div class="rd rd5" id="cxout"></div>
+    <h2 style="margin-top:16px">ปริมาณดิน</h2>
+    <table><tbody id="soilq"></tbody></table>
+  </div>
+  <div class="res">
+    <details class="fold"><summary><h2>ค่าที่ใส่ในหน้าจอ SETTINGS</h2><span class="mut">แตะเพื่อเปิด</span></summary>
+    <div class="rd" id="caps" style="margin-bottom:10px"></div>
+    <div class="scroll"><table><thead><tr><th>รายการบนจอ</th><th>No.1</th><th>No.2</th><th>No.3</th></tr></thead><tbody id="panel"></tbody></table></div>
+
+    <div class="scroll" style="margin-top:10px"><table><thead><tr><th>GROUT MANUAL · Target flow</th><th>No.1</th><th>No.2</th><th>No.3</th><th>No.4</th></tr></thead><tbody id="gpanel"></tbody></table></div>
+    <details class="info"><summary>คำอธิบาย</summary><div class="mut" id="panelnote"></div><div class="mut" id="gnote" style="margin-top:6px"></div></details>
+    </details>
+  </div>
+
+  <div class="res">
+    <details class="fold"><summary><h2>รายละเอียดต่อ ring (ช่วง FIR, foam, ค่าลม, grout, การสั่งของ)</h2><span class="mut">แตะเพื่อเปิด</span></summary>
+    <div class="mut" id="soilname"></div>
+    <div style="font-size:15px">V ดิน <b class="num" id="vth"></b> m³/ring · เวลาเจาะ <b class="num" id="tex"></b> min/ring</div>
+    <div class="mut" style="margin-top:6px">FIR เทียบช่วงควบคุม P10–P90 ของชั้นดินนี้</div>
+    <div class="bar"><i id="band"></i><em id="mark"></em></div>
+    <div class="mut num" id="bandtx"></div>
+    <details class="info"><summary>คำอธิบาย</summary><div class="mut" id="chtx"></div></details>
+    <h2 style="margin-top:16px">ต่อ ring</h2>
+    <div class="big">
+      <div class="k hl"><span>Foam ต่อ ring</span><b class="num" id="o_foam"></b><span id="o_foamu"></span></div>
+      <div class="k"><span>Foam solution</span><b class="num" id="o_sol"></b><span>L/ring</span></div>
+      <div class="k"><span>อากาศ</span><b class="num" id="o_air"></b><span>Nm³/ring</span></div>
+      <div class="k"><span>Foam agent</span><b class="num" id="o_surf"></b><span>L/ring</span></div>
+      <div class="k ad"><span id="o_addl">Additive</span><b class="num" id="o_add"></b><span>L/ring</span></div>
+      <div class="k"><span>Polymer (ผง/หัวเชื้อ)</span><b class="num" id="o_pp"></b><span>kg/ring</span></div>
+    </div>
+    <h2 style="margin-top:16px">ค่าลม (Foam air)</h2>
+    <div class="big">
+      <div class="k hl"><span>Air ต่อ port</span><b class="num" id="o_airp"></b><span>NL/min · ที่ 1 atm</span></div>
+      <div class="k"><span>ช่วงควบคุม P10–P90</span><b class="num" id="o_airr"></b><span>NL/min ต่อ port</span></div>
+      <div class="k"><span>แรงดันลมที่ตั้ง</span><b class="num" id="o_airP"></b><span>bar ≥ EP + เผื่อ</span></div>
+      <div class="k"><span>Air ต่อ port ในท่อ</span><b class="num" id="o_airA"></b><span>L/min ที่แรงดันจริง</span></div>
+      <div class="k"><span>Air : Solution</span><b class="num" id="o_ratio"></b><span>NL ต่อ L</span></div>
+      <div class="k"><span>ลมรวม 3 port</span><b class="num" id="o_comp"></b><span>Nm³/min</span></div>
+    </div>
+    <details class="info"><summary>คำอธิบาย</summary><div class="mut" id="airnote"></div></details>
+    <h2 style="margin-top:16px">Grout</h2>
+    <div class="big">
+      <div class="k"><span>Tail void ต่อ ring</span><b class="num" id="g_tv"></b><span>m³</span></div>
+      <div class="k hl"><span>Grout เป้าหมายต่อ ring</span><b class="num" id="g_tg"></b><span>L (= TARGET บนจอ)</span></div>
+      <div class="k"><span>Grout รวม</span><b class="num" id="g_q"></b><span>L/min · port ละ <span id="g_qp"></span></span></div>
+    </div>
+    <h2 style="margin-top:16px">การสั่งของ</h2>
+    <table><tbody id="chk"></tbody></table>
+    </details>
+  </div>
+</section>
+
+
+<style>
+.tw{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 10px}
+.tw table{border-collapse:collapse;width:100%}
+.tw td,.tw th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;font-size:15px;white-space:nowrap}
+.tw td:first-child,.tw th:first-child{text-align:left}
+.tw th{color:var(--mut);font-size:13px;font-weight:500}
+.tw input[type=number]{min-height:38px;padding:5px 6px;text-align:right;width:78px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.note{background:light-dark(#fff3e8,#2a1c12);border-left:4px solid var(--acc);padding:10px 14px;border-radius:6px;font-size:15px;margin:10px 0}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.warn{color:var(--bad);font-weight:600}
+</style>
+<section class="band" style="padding-top:0">
+  <div class="res lowcard">
+  <details class="fold"><summary><h2>อัตราไหลต่อ port (ค่าที่ตั้งที่ปั๊ม)</h2><span class="mut">แตะเพื่อเปิด</span></summary>
+  <details class="info"><summary>คำอธิบาย</summary><p class="mut">ช่อง "สัดส่วน %" ใช้กำหนดว่าแต่ละ pump ได้กี่เปอร์เซ็นต์ของปริมาณรวม ค่าตั้งต้นแบ่งเท่ากัน (foam 3 port ได้ 33.3 % ต่อ port, additive 2 port ได้ 50 % ต่อ port) ถ้าหน้างานตั้ง port รอบนอกให้ไหลมากกว่า แก้ตัวเลขได้ ผลรวมของแต่ละกลุ่มต้องได้ 100 %</p></details>
+  <div class="tw"><table id="ptbl"></table></div>
+  <div class="mut" id="psum" style="margin-top:6px"></div>
+  </details>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="res lowcard">
+  <details class="fold"><summary><h2>ตารางค่าตั้งต้นตามชั้นดิน</h2><span class="mut">แตะเพื่อเปิด</span></summary>
+  <div class="grid2" style="margin:6px 0 10px"><div><label for="srcsel">ใช้ค่าจาก</label><select id="srcsel"><option value="avg">เฉลี่ยรวม OLE + Purple</option><option value="O">OLE – สายสีส้มตะวันออก</option><option value="P">Purple – สายสีม่วง</option></select></div></div>
+  <details class="info"><summary>ที่มาของค่า</summary><div class="note">
+    · <b>OLE:</b> OLE Project R.5 หน้า Conditioning_Soil ตาราง A (4 TBM, E1 + E2) · Soft, Mixed soft/medium และ Medium มีแค่ช่วงรวม (1,039 ring, FIR 12–21 %, FER 4.3–5.1, polymer 12–20 %) จึงใช้ค่ากลางของช่วง
+    <br>· <b>Purple:</b> PPL_C1-C2_SB-NB_CCTN-PP22_Charts R.2 หน้า Conditioning_Soil ตาราง A (TBM1 SB, TBM2 NB C1, TBM3 NB C2, 6,321 ring) · มีชั้น 2nd Stiff clay และ Mixed sand / 2nd stiff clay เพิ่ม (มาจาก TBM3 C2 เท่านั้น)
+    <br>· <b>เฉลี่ยรวม:</b> ถ่วงน้ำหนักด้วยจำนวน ring ของแต่ละโครงการ (median, P10, P90, FER, additive) · เป็นค่าประมาณ ไม่ใช่ median ของข้อมูลรวมจริง
+    <br>· ทุกค่าคิดจากปริมาณที่ออกจากปั๊ม (counter Enzan) · ค่า Additive % = Polymer ratio (V ของเหลวจาก additive pump ÷ V ดิน) · c<sub>f</sub> 1 % · ช่อง Polymer ติ๊กตามหลัก "ทรายใช้ polymer"
+    <br>· ทุกช่องแก้ได้ ค่าที่แก้ถูกจำไว้ในเบราว์เซอร์นี้ · เปลี่ยน "ใช้ค่าจาก" จะล้างค่าที่แก้เองในตาราง
+  </div></details>
+  <div class="tw"><table id="st_tbl"></table></div>
+  <div class="row"><button type="button" id="def">คืนค่าตั้งต้นทั้งตาราง</button><button type="button" id="cp">คัดลอกตาราง (วางใน Excel ได้)</button><span class="mut" id="cpmsg" style="align-self:center"></span></div>
+  </details>
+  </div>
+</section>
+
+<style>
+.chk{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.out{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:14px}
+.o{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.o b{display:block;font-size:24px;font-family:"IBM Plex Sans",sans-serif}
+.o.g{border-color:var(--ok)}.o.r{border-color:var(--bad)}
+.o small{font-size:13px;color:var(--mut)}
+</style>
+<section class="band" style="padding-top:0">
+  <div class="res lowcard">
+  <details class="fold"><summary><h2>ตั้ง vs ออกจริง ต่อ ring (จาก Enzan / ARiGATAYA)</h2><span class="mut">แตะเพื่อเปิด</span></summary>
+  <style>
+  .up{display:none;gap:12px;align-items:start;grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin:10px 0 14px}
+  @media(max-width:700px){.up{grid-template-columns:minmax(0,1fr)}}
+  .up .drop{border:2px dashed var(--line);border-radius:12px;padding:14px;text-align:center;cursor:pointer;min-height:120px;display:grid;place-items:center}
+  .up img{max-width:100%;max-height:260px;border-radius:8px;display:block;margin:0 auto}
+  .up .go{background:var(--acc);color:#1a0e05;border:0;font-weight:700}
+  </style>
+  <div class="up panel" id="upbox">
+    <div>
+      <label class="drop" for="upf" id="updrop"><span>แตะเพื่อเลือกรูปหน้าจอ ARiGATAYA (Main#1)<br><span class="mut">ถ่ายจากมือถือหรือ screenshot ก็ได้ · 1 รูป = 1 ring</span></span></label>
+      <input type="file" id="upf" accept="image/*" style="display:none">
+      <img id="upimg" alt="" style="display:none;margin-top:8px">
+    </div>
+    <div>
+      <button type="button" class="go" id="upgo" disabled>อ่านค่าจากรูปแล้วเช็ก</button>
+      <div class="mut" id="upmsg" style="margin-top:8px">ระบบจะอ่าน ring, net stroke, net ex. time, speed, earth pressure และยอด VOL ของ foam / additive / grout แล้วใส่ลงตารางด้านล่างให้ · ตรวจตัวเลขก่อนใช้ทุกครั้ง</div>
+      <div id="upsum" style="margin-top:8px;font-size:14px"></div>
+    </div>
+  </div>
+  <details class="info"><summary>คำอธิบาย</summary><p class="mut">ใส่ flow rate ที่ตั้งบนจอ และยอด VOL ของ ring นั้นจากหน้า Main#1 ระบบจะคิดอัตราไหลเฉลี่ยที่ออกจริง (VOL ÷ Net Ex. Time), % เทียบกับที่ตั้ง, FIR และ FER ของแต่ละ line · ทุกค่าคิดจากปริมาณที่ออกจากปั๊ม</p></details>
+  <div class="panel chk">
+    <div><label for="a_ring">Ring</label><input id="a_ring" type="text" value="R1 (04/12/26)"></div>
+    <div><label for="a_st">Net stroke (m)</label><input id="a_st" type="number" step="0.001" value="1.374"></div>
+    <div><label for="a_t">Net Ex. Time (min)</label><input id="a_t" type="number" step="0.1" value="51.9"></div>
+    <div><label for="a_sp">Speed เฉลี่ยบนจอ (mm/min) · เว้นว่างได้</label><input id="a_sp" type="number" step="0.1" value=""></div>
+    <div><label for="a_w">น้ำหนักดิน (t) · เว้นว่างได้</label><input id="a_w" type="number" step="0.1" value=""></div>
+  </div>
+  <div class="tw" style="margin-top:12px"><table id="vtbl">
+    <thead><tr><th>Line</th><th>ตั้ง sol. L/min</th><th>ตั้ง air NL/min</th><th>SOL. VOL m³</th><th>AIR VOL m³</th><th>ออกจริง sol. L/min</th><th>% ของที่ตั้ง</th><th>ออกจริง air NL/min</th><th>% ของที่ตั้ง</th><th>FIR line</th><th>FER line</th></tr></thead>
+    <tbody>
+    <tr data-l="f"><td>Foam No.1 (W2)</td><td><input type="number" value="20" step="0.1"></td><td><input type="number" value="200" step="1"></td><td><input type="number" value="1.249" step="0.001"></td><td><input type="number" value="5.550" step="0.001"></td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
+    <tr data-l="f"><td>Foam No.2 (W4)</td><td><input type="number" value="20" step="0.1"></td><td><input type="number" value="200" step="1"></td><td><input type="number" value="1.236" step="0.001"></td><td><input type="number" value="5.510" step="0.001"></td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
+    <tr data-l="f"><td>Foam No.3 (W5)</td><td><input type="number" value="20" step="0.1"></td><td><input type="number" value="200" step="1"></td><td><input type="number" value="1.239" step="0.001"></td><td><input type="number" value="5.530" step="0.001"></td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
+    </tbody></table></div>
+  <div class="tw" style="margin-top:12px"><table id="vtbl2">
+    <thead><tr><th>Line</th><th>ตั้ง L/min</th><th>VOL m³</th><th>ออกจริง L/min</th><th>% ของที่ตั้ง</th><th>Additive ratio</th></tr></thead>
+    <tbody>
+    <tr><td>Additive No.1 (W3)</td><td><input type="number" value="105" step="1"></td><td><input type="number" value="1.561" step="0.001"></td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
+    <tr><td>Additive No.2 (W1)</td><td><input type="number" value="105" step="1"></td><td><input type="number" value="1.575" step="0.001"></td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
+    </tbody></table></div>
+  <div class="tw" style="margin-top:12px"><table id="vtbl3">
+    <thead><tr><th>Grout</th><th>ที่ตั้ง A L/min</th><th>ที่ตั้ง B L/min</th><th>VOL A m³</th><th>VOL B m³</th><th>A ออกจริง L/min</th><th>% ของที่ตั้ง</th><th>B ออกจริง L/min</th><th>% ของที่ตั้ง</th><th>B / (A+B)</th></tr></thead>
+    <tbody>
+<tr><td>No.1</td><td><input type="number" value="40" step="0.1"></td><td><input type="number" value="3.8" step="0.1"></td><td><input type="number" value="" step="0.001"></td><td><input type="number" value="" step="0.001"></td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"></td></tr><tr><td>No.2</td><td><input type="number" value="60" step="0.1"></td><td><input type="number" value="3.8" step="0.1"></td><td><input type="number" value="" step="0.001"></td><td><input type="number" value="" step="0.001"></td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"></td></tr><tr><td>No.3</td><td><input type="number" value="60" step="0.1"></td><td><input type="number" value="3.8" step="0.1"></td><td><input type="number" value="" step="0.001"></td><td><input type="number" value="" step="0.001"></td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"></td></tr><tr><td>No.4</td><td><input type="number" value="40" step="0.1"></td><td><input type="number" value="3.8" step="0.1"></td><td><input type="number" value="" step="0.001"></td><td><input type="number" value="" step="0.001"></td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
+    </tbody></table></div>
+  <details class="info"><summary>คำอธิบาย</summary><div class="mut" style="margin-top:6px">ค่าที่ใส่ไว้เป็นตัวอย่างจาก ORLW TBM1 EB ring 1 (ARiGATAYA, 04/12/26) · flow rate ที่ตั้งคือค่าบนหน้าจอ SETTINGS ที่ส่งมา ยังไม่ได้ยืนยันว่าตอนเจาะ ring 1 ตั้งค่านี้อยู่</div></details>
+  <div class="out" id="aout"></div>
+  </details>
+  </div>
+  <div class="res lowcard">
+  <details class="fold"><summary><h2>เช็กจากหน้าจอ INJECTION SCREEN ขณะเจาะ</h2><span class="mut">แตะเพื่อเปิด</span></summary>
+  <details class="info"><summary>คำอธิบาย</summary><p class="mut">อ่านค่า FLOW จริงบนจอขณะที่ speed ไม่ใช่ 0 แล้วใส่ค่ารวมของทุก line จะได้ FIR / FER ที่เครื่องฉีดอยู่ตอนนั้น ใช้เทียบกับค่า Injection ratio และ Expansion ratio ที่ตั้งไว้ เพื่อดูว่าจอใช้นิยามแบบไหน</p></details>
+  <div class="panel chk">
+    <div><label for="s_sp">SPEED (mm/min)</label><input id="s_sp" type="number" step="1" value="40"></div>
+    <div><label for="s_sol">Solution FLOW รวม 3 line (L/min)</label><input id="s_sol" type="number" step="0.1" value="60"></div>
+    <div><label for="s_air">Air FLOW รวม 3 line (NL/min)</label><input id="s_air" type="number" step="1" value="600"></div>
+    <div><label for="s_pol">Polymer FLOW รวม 2 line (L/min)</label><input id="s_pol" type="number" step="1" value="0"></div>
+    <div><label for="s_gr">Grout FLOW รวม A + B ทุก port (L/min)</label><input id="s_gr" type="number" step="1" value="0"></div>
+  </div>
+  <details class="info"><summary>คำอธิบาย</summary><div class="mut" style="margin-top:6px">ตัวเลขที่ใส่ไว้เป็นตัวอย่าง (= ค่า MANUAL บนจอ 20 L/min + 200 NL/min × 3 line)</div></details>
+  <div class="out" id="sout"></div>
+  <details class="info"><summary>หมายเหตุสูตรและฐานความดัน</summary><p class="mut" style="margin-top:16px">หมายเหตุ: ⓪ ฐาน chamber (แบบไฟล์ Excel Foam Consumption): Foam ใน chamber = FIR × Q ดิน, Solution = Foam ÷ Expansion ratio, Air @ATM = (Foam − Solution) × (P<sub>atm</sub> + EP) ÷ P<sub>atm</sub> · ตารางชั้นดิน (Enzan) เก็บเป็นฐาน 1 atm และถูกแปลงให้อัตโนมัติ ① ค่าที่ chamber = ปริมาตรอากาศถูกบีบตาม Boyle: V<sub>air,ch</sub> = V<sub>air,atm</sub> × P<sub>atm</sub> ÷ (P<sub>atm</sub> + EP), P<sub>atm</sub> ตามช่องในฟอร์ม (Excel ใช้ 0.1 MPa = 1.0 bar) ใช้เทียบกับชีต "Foam Inj." ได้ ② ถ้า advance ช้าแต่ foam ยังไหลด้วย flow คงที่ FIR จะสูงขึ้นเอง ③ Net soil ratio = (น้ำหนักดิน ÷ ρ − foam solution − additive) ÷ V ดิน</p></details>
+  </details>
+  </div>
+</section>
+
+<script>
+{
+let PATM=1.0;
+const isCh=()=>$("basis").value==="ch";
+/* atm-basis (Enzan) FIR/FER -> chamber basis */
+const toCh=(firA,ferA,ep)=>{const so=firA/(ferA||1),ai=firA-so,fc=so+ai*PATM/(PATM+ep);return{fir:fc,fer:so>0?fc/so:0}};
+/* Soil defaults (R.25). O = OLE Project R.5 Conditioning_Soil table A (4 TBM). Soft/Mixed soft-medium/Medium: OLE reported only the combined
+   range (1,039 ring, FIR 12–21 %, FER 4.3–5.1, polymer 12–20 %) -> mid value, weight 1/3 each. P = PPL C1-C2 Charts R.2 Conditioning_Soil table A.
+   Combined = ring-weighted mean of the two projects' medians / P10 / P90. Values are pump-output basis (Enzan counters). */
+const SD=[
+ {n:"Soft clay",c:"#7fb2e5",pol:false,O:{n:346,fir:16,p10:12,p90:21,fer:4.7,ar:16,est:1},P:{n:123,fir:11.7,p10:10.7,p90:25.4,fer:3.0,ar:13.4}},
+ {n:"Mixed soft / medium clay",c:"#8cc5a8",pol:false,O:{n:346,fir:16,p10:12,p90:21,fer:4.7,ar:16,est:1},P:{n:1071,fir:9.4,p10:4.3,p90:20.8,fer:2.3,ar:11.1}},
+ {n:"Medium clay",c:"#6fbf73",pol:false,O:{n:347,fir:16,p10:12,p90:21,fer:4.7,ar:16,est:1},P:{n:141,fir:5.8,p10:3.1,p90:8.6,fer:2.1,ar:4.6}},
+ {n:"Mixed medium / stiff clay",c:"#9db39a",pol:false,O:{n:1323,fir:15,p10:10,p90:23,fer:5.5,ar:14.5},P:{n:90,fir:28.3,p10:11.8,p90:42.2,fer:3.2,ar:16.1}},
+ {n:"1st Stiff clay",c:"#a6a6a6",pol:false,O:{n:2437,fir:16,p10:13,p90:24,fer:6.8,ar:15},P:{n:2681,fir:19.9,p10:13.3,p90:42.7,fer:3.3,ar:16.0}},
+ {n:"Mixed stiff clay / sand",c:"#cfc27a",pol:true,O:{n:1378,fir:20,p10:15,p90:26,fer:7.7,ar:12},P:{n:1098,fir:27.3,p10:8.8,p90:40.3,fer:5.0,ar:9.8}},
+ {n:"1st Sand",c:"#f2d649",pol:true,O:{n:1922,fir:30,p10:19,p90:42,fer:5.9,ar:8},P:{n:778,fir:32.7,p10:14.6,p90:42.1,fer:5.7,ar:7.4}},
+ {n:"Mixed sand / 2nd stiff clay",c:"#a3a86a",pol:true,O:null,P:{n:133,fir:41.4,p10:33.7,p90:51.5,fer:5.5,ar:11.9}},
+ {n:"2nd Stiff clay",c:"#3b5b9a",pol:false,O:null,P:{n:206,fir:39.9,p10:36.0,p90:47.4,fer:5.6,ar:9.0}}];
+const SRCN={avg:"เฉลี่ยรวม OLE + Purple",O:"OLE (สีส้มตะวันออก)",P:"Purple (สีม่วง)"};
+let SRC="avg";try{SRC=localStorage.getItem("tbmcond_src")||"avg"}catch(e){}
+if(!SRCN[SRC])SRC="avg";
+const r1=x=>Math.round(x*10)/10;
+function buildSoils(src){return SD.map(d=>{const O=d.O,P=d.P;let v,txt;
+  if(src==="O"&&O){v=O;txt=`OLE · ${O.est?"ค่ากลางของช่วงรวม Soft–Medium":O.n.toLocaleString()+" ring"}`}
+  else if(src==="P"&&P||!O){v=P;txt=`Purple · ${P.n.toLocaleString()} ring`+(src!=="P"?" (มีเฉพาะสีม่วง)":"")}
+  else if(src==="O"&&!O){v=P;txt=`Purple · ${P.n} ring (OLE ไม่มีชั้นนี้)`}
+  else{const n=O.n+P.n,w=k=>(O[k]*O.n+P[k]*P.n)/n;v={fir:w("fir"),p10:w("p10"),p90:w("p90"),fer:w("fer"),ar:w("ar")};
+    txt=`เฉลี่ยตาม ring · OLE ${O.est?"~"+O.n:O.n.toLocaleString()} + Purple ${P.n.toLocaleString()}`+(O.est?" (OLE ใช้ค่ากลางช่วง)":"")}
+  return {n:d.n,c:d.c,fir:r1(v.fir),p10:r1(v.p10),p90:r1(v.p90),fer:r1(v.fer),cf:1.0,ar:r1(v.ar),pol:d.pol,src:txt}})}
+let SOILS0=buildSoils(SRC);
+const KEYS=["fir","p10","p90","fer","cf","ar"];
+const HDR=["FIR med %","FIR P10 %","FIR P90 %","FER","c<sub>f</sub> %","Additive %"];
+/* ports from TBM#1 outlet drawing (ORLW); x,y on a 260 box, approximate */
+const PORTS=[
+ {id:"F1",t:"f",n:"Foam pump no.1",w:"W2",x:130,y:44,sh:33.3},
+ {id:"F2",t:"f",n:"Foam pump no.2",w:"W4",x:130,y:216,sh:33.3},
+ {id:"F3",t:"f",n:"Foam pump no.3",w:"W5",x:72,y:160,sh:33.4},
+ {id:"A1",t:"a",n:"Additive pump no.1",w:"W3",x:130,y:80,sh:50},
+ {id:"A2",t:"a",n:"Additive pump no.2",w:"W1",x:130,y:130,sh:50}];
+let S,P;
+try{S=JSON.parse(localStorage.getItem("tbmcond_soils_v4"))}catch(e){}
+if(!Array.isArray(S)||S.length!==SOILS0.length)S=JSON.parse(JSON.stringify(SOILS0));
+try{const ps=JSON.parse(localStorage.getItem("tbmcond_ports"));if(Array.isArray(ps)&&ps.length===PORTS.length)ps.forEach((x,i)=>PORTS[i].sh=+x||0)}catch(e){}
+const save=()=>{try{localStorage.setItem("tbmcond_soils_v4",JSON.stringify(S));localStorage.setItem("tbmcond_src",SRC);localStorage.setItem("tbmcond_ports",JSON.stringify(PORTS.map(p=>p.sh)))}catch(e){}};
+const $=id=>document.getElementById(id);
+const v=id=>parseFloat($(id).value)||0;
+const f=(x,d=1)=>isFinite(x)?x.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d}):"–";
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let polMode=false;
+function setMode(p){polMode=p;$("mW").setAttribute("aria-pressed",String(!p));$("mP").setAttribute("aria-pressed",String(p));$("pcw").style.opacity=p?1:.4;$("pc").disabled=!p}
+
+const sel=$("soil");
+sel.innerHTML=S.map((s,i)=>`<option value="${i}">${esc(s.n)}</option>`).join("");
+let si=0;try{si=+localStorage.getItem("tbmcond_si")||0}catch(e){}
+if(si>=S.length)si=0;sel.value=si;
+
+function fill(){const s=S[+sel.value];PATM=v("pa")||1;
+  if(isCh()){const c=toCh(s.fir,s.fer,v("ep"));$("fir").value=+c.fir.toFixed(1);$("fer").value=+c.fer.toFixed(2)}else{$("fir").value=s.fir;$("fer").value=s.fer}$("cf").value=s.cf;$("ar").value=s.ar;setMode(!!s.pol)}
+
+function drawFace(s,R){
+  const i=S.indexOf(s);let g;
+  if(s.n.startsWith("Mixed")){const a=S[i-1]||s,b=S[i+1]||s;g=`<rect width="260" height="130" fill="${a.c}" opacity=".55"/><rect y="130" width="260" height="130" fill="${b.c}" opacity=".55"/>`}
+  else g=`<rect width="260" height="260" fill="${s.c}" opacity=".55"/>`;
+  $("layers").innerHTML=g;
+  $("fmini").innerHTML=PORTS.map(p=>p.t==="f"?`<tr><td><span style="color:#ff6a13">●</span> ${p.w}</td><td class="num">${f(R[p.id],1)} L/min</td><td class="num">${f(R[p.id+"a"],0)} NL/min</td><td>–</td></tr>`:`<tr><td><span style="color:#3aa0e0">●</span> ${p.w}</td><td>–</td><td>–</td><td class="num">${f(R[p.id],1)} L/min</td></tr>`).join("");
+  $("ports").innerHTML=PORTS.map(p=>{
+    const col=p.t==="f"?"#ff6a13":"#3aa0e0",val=R[p.id],av=R[p.id+"a"];
+    const right=p.id==="F3"||p.id==="A1";
+    const tx=right?p.x-12:p.x+12,anc=right?"end":"start";
+    return `<circle cx="${p.x}" cy="${p.y}" r="8" fill="${col}" stroke="#1b1f24" stroke-width="2"/>
+     <text x="${tx}" y="${p.y-2}" text-anchor="${anc}" font-size="11" font-weight="700" fill="#fff" paint-order="stroke" stroke="#1b1f24" stroke-width="3">${p.w}</text>
+     <text x="${tx}" y="${p.y+11}" text-anchor="${anc}" font-size="10.5" fill="#fff" paint-order="stroke" stroke="#1b1f24" stroke-width="3">${f(val,1)} L/min</text>${av!=null?`<text x="${tx}" y="${p.y+23}" text-anchor="${anc}" font-size="10.5" fill="#ffd2b8" paint-order="stroke" stroke="#1b1f24" stroke-width="3">air ${f(av,0)} NL/min</text>`:""}`}).join("");
+}
+
+let gr_q=0,gr_k=0,gr_b=0.08;const CH2={on:{sol:true,air:true,add:true,gr:true},per:true,auto:true};const CH={sp:0,st:1.4,q:{},on:{sol:true,air:true,add:true,grA:true,grB:true},per:true};
+const SER=[{k:"sol",n:"Foam solution",c:"#ff6a13",u:"L/min"},{k:"air",n:"Air",c:"#ffc29a",u:"NL/min"},{k:"add",n:"Additive",c:"#3aa0e0",u:"L/min"},{k:"grA",n:"Grout A",c:"#e8c547",u:"L/min"},{k:"grB",n:"Grout B",c:"#b07cf0",u:"L/min"}];
+function nice(v){if(!(v>0))return 1;const p=10**Math.floor(Math.log10(v)),m=v/p;return (m<=1?1:m<=2?2:m<=2.5?2.5:m<=5?5:10)*p}
+function drawChart(){
+  const svg=$("chart");if(!svg)return;const W=svg.clientWidth||600,H=svg.clientHeight||320,narrow=W<520;
+  const ml=narrow?40:52,mr=narrow?44:56,mt=14,mb=34,pw=W-ml-mr,ph=H-mt-mb,X1=1600;
+  const sp=CH.sp,cx=Math.min(X1,Math.max(0,v("cx")));
+  const act=SER.filter(z=>CH.on[z.k]&&CH.q[z.k]);
+  const qv=z=>{const [q,n]=CH.q[z.k];return CH.per?q/n:q};
+  let fmax=0,vmax=0;act.forEach(z=>{const q=qv(z);if(isFinite(q)){fmax=Math.max(fmax,q);if(sp>0)vmax=Math.max(vmax,q*X1/sp/1000)}});
+  const FM=nice(fmax*1.1),VM=nice(vmax*1.05);
+  const xs=x=>ml+x/X1*pw,yl=y=>mt+ph-y/FM*ph,yr=y=>mt+ph-y/VM*ph;
+  let g="";
+  for(let x=0;x<=X1;x+=narrow?400:200)g+=`<line x1="${xs(x)}" x2="${xs(x)}" y1="${mt}" y2="${mt+ph}" stroke="#333a42"/><text x="${xs(x)}" y="${H-mb+16}" text-anchor="middle" font-size="11" fill="#a7aeb6">${x}</text>`;
+  for(let i=0;i<=5;i++){const yv=FM*i/5,vv=VM*i/5,y=yl(yv);g+=`<line x1="${ml}" x2="${ml+pw}" y1="${y}" y2="${y}" stroke="#333a42"/><text x="${ml-6}" y="${y+4}" text-anchor="end" font-size="11" fill="#a7aeb6">${f(yv,yv<10&&FM<20?1:0)}</text><text x="${ml+pw+6}" y="${y+4}" font-size="11" fill="#a7aeb6">${f(vv,VM<2?2:1)}</text>`}
+  g+=`<text x="${ml+pw/2}" y="${H-4}" text-anchor="middle" font-size="11" fill="#a7aeb6">net stroke (mm)</text>`;
+  g+=`<text x="${ml-6}" y="${mt-3}" text-anchor="end" font-size="10.5" fill="#a7aeb6">${narrow?"flow":"L/min"}</text><text x="${ml+pw+6}" y="${mt-3}" font-size="10.5" fill="#a7aeb6">m³</text>`;
+  const st=CH.st*1000;if(st<=X1)g+=`<line x1="${xs(st)}" x2="${xs(st)}" y1="${mt}" y2="${mt+ph}" stroke="#7d8790" stroke-dasharray="2 3"/><text x="${xs(st)-4}" y="${mt+11}" text-anchor="end" font-size="10.5" fill="#a7aeb6">1 ring ${f(st,0)}</text>`;
+  act.forEach(z=>{const q=qv(z);if(!isFinite(q))return;
+    g+=`<line x1="${xs(0)}" x2="${xs(X1)}" y1="${yl(q)}" y2="${yl(q)}" stroke="${z.c}" stroke-width="1.5" stroke-dasharray="6 4"/>`;
+    if(sp>0)g+=`<line x1="${xs(0)}" y1="${yr(0)}" x2="${xs(X1)}" y2="${yr(q*X1/sp/1000)}" stroke="${z.c}" stroke-width="2.5"/><circle cx="${xs(cx)}" cy="${yr(q*cx/sp/1000)}" r="4.5" fill="${z.c}" stroke="#1b1f24" stroke-width="1.5"/>`;});
+  g+=`<line x1="${xs(cx)}" x2="${xs(cx)}" y1="${mt}" y2="${mt+ph}" stroke="#f1efea" stroke-width="1.5"/>`;
+  if(!(sp>0))g+=`<text x="${ml+pw/2}" y="${mt+ph/2}" text-anchor="middle" font-size="14" fill="#f1efea">ตั้ง speed มากกว่า 0 เพื่อดูปริมาณสะสม</text>`;
+  svg.innerHTML=g;
+  const tmin=sp>0?cx/sp:NaN;
+  {const w=CH.w;if(w){const k=w.st>0?cx/(w.st*1000):0;
+    $("soilq").innerHTML=[
+      ["V ดินทางทฤษฎีต่อ ring",f(w.Vth,2)+" m³"],
+      [`น้ำหนักดินทางทฤษฎี (ρ ${f(w.rho,2)} × V)`,f(w.wIn,1)+" t/ring"],
+      ["+ ของเหลวที่ฉีด (foam solution + additive)",f(w.liq,2)+" m³/ring"],
+      ["น้ำหนักดินที่ควรได้ (soil ratio 100 %)",f(w.wTot,1)+" t/ring"],
+      ["Total liquid ratio",f(w.liq/w.Vth*100,1)+" %"],
+      [`<b>ที่ net stroke ${f(cx,0)} mm</b> · น้ำหนักดินที่ควรได้`,`<b>${f(w.wTot*k,1)} t</b>`]
+    ].map(a=>`<tr><td>${a[0]}</td><td class="num">${a[1]}</td></tr>`).join("");}}
+  $("cxtx").textContent=`ที่ net stroke ${f(cx,0)} mm · เวลาเจาะ ${f(tmin,1)} min · ${CH.per?"ต่อ port":"รวมทุก port"} · เทียบกับ VOL บนจอ ARiGATAYA ได้`;
+  $("cxout").innerHTML=SER.filter(z=>CH.q[z.k]).map(z=>{const q=qv(z),vol=sp>0?q*cx/sp/1000:NaN;return `<div><span style="color:${z.c}">●</span> ${z.n}<b class="num">${f(vol,z.k==="air"?2:3)} m³</b>${f(q,z.k==="grB"?2:(z.k==="air"?0:1))} ${z.u}</div>`}).join("");
+}
+function drawChart2(){
+  const svg=$("chart2");if(!svg||!CH.k)return;const W=svg.clientWidth||600,H=svg.clientHeight||320,narrow=W<520;
+  const ml=narrow?40:52,mr=14,mt=14,mb=34,pw=W-ml-mr,ph=H-mt-mb,X1=60,sp=CH.sp;
+  const N={sol:3,air:3,add:2,gr:4},act=SER.filter(z=>CH2.on[z.k]);
+  if(CH2.auto)SER.forEach(z=>{const el=$("sv_"+z.k),kk=CH.k[z.k]/N[z.k];el.value=sp>0?(+(kk*sp).toFixed(z.k==="air"?0:1)):"";el.readOnly=true;el.style.opacity=.75});
+  else SER.forEach(z=>{const el=$("sv_"+z.k);el.readOnly=false;el.style.opacity=1});
+  const k=z=>CH.k[z.k]/(CH2.per?N[z.k]:1),svv=z=>{const x=parseFloat($("sv_"+z.k).value);return x>0?x*(CH2.per?1:N[z.k]):NaN};
+  let ym=0;act.forEach(z=>{ym=Math.max(ym,k(z)*X1);if(isFinite(svv(z)))ym=Math.max(ym,svv(z))});
+  const YM=nice(ym*1.05),xs=x=>ml+x/X1*pw,ys=y=>mt+ph-y/YM*ph;
+  let g="";
+  for(let x=0;x<=X1;x+=narrow?20:10)g+=`<line x1="${xs(x)}" x2="${xs(x)}" y1="${mt}" y2="${mt+ph}" stroke="#333a42"/><text x="${xs(x)}" y="${H-mb+16}" text-anchor="middle" font-size="11" fill="#a7aeb6">${x}</text>`;
+  for(let i=0;i<=5;i++){const yv=YM*i/5,y=ys(yv);g+=`<line x1="${ml}" x2="${ml+pw}" y1="${y}" y2="${y}" stroke="#333a42"/><text x="${ml-6}" y="${y+4}" text-anchor="end" font-size="11" fill="#a7aeb6">${f(yv,YM<10?1:0)}</text>`}
+  g+=`<text x="${ml+pw/2}" y="${H-4}" text-anchor="middle" font-size="11" fill="#a7aeb6">speed (mm/min)</text><text x="${ml-6}" y="${mt-3}" text-anchor="end" font-size="10.5" fill="#a7aeb6">${narrow?"flow":"L/min"}</text>`;
+  g+=`<line x1="${xs(sp)}" x2="${xs(sp)}" y1="${mt}" y2="${mt+ph}" stroke="#f1efea" stroke-width="1.5"/>`;
+  act.forEach(z=>{const kk=k(z),sv=svv(z);
+    g+=`<line x1="${xs(0)}" y1="${ys(0)}" x2="${xs(X1)}" y2="${ys(kk*X1)}" stroke="${z.c}" stroke-width="2.5"/>`;
+    if(isFinite(sv))g+=`<line x1="${xs(0)}" x2="${xs(X1)}" y1="${ys(sv)}" y2="${ys(sv)}" stroke="${z.c}" stroke-width="1.5" stroke-dasharray="6 4"/>`;
+    if(isFinite(sv)&&kk>0&&sv/kk<=X1)g+=`<circle cx="${xs(sv/kk)}" cy="${ys(sv)}" r="4" fill="none" stroke="${z.c}" stroke-width="2"/>`;
+    g+=`<circle cx="${xs(sp)}" cy="${ys(kk*sp)}" r="5" fill="${z.c}" stroke="#1b1f24" stroke-width="1.5"/>`;});
+  svg.innerHTML=g;$("sp2n").textContent=f(sp,1);
+  $("c2out").innerHTML=SER.map(z=>{const kk=k(z),sv=svv(z),q=kk*sp,cross=kk>0&&isFinite(sv)?sv/kk:NaN,
+    st=isFinite(sv)&&q>0?(sv>q*1.05?`ที่ตั้งไว้เกินเป้า ${f((sv/q-1)*100,0)} %`:sv<q*0.95?`ที่ตั้งไว้ต่ำกว่าเป้า ${f((1-sv/q)*100,0)} %`:"ที่ตั้งไว้ตรงเป้า"):"";
+    return `<div><span style="color:${z.c}">●</span> ${z.n} ที่ ${f(sp,0)} mm/min<b class="num">${f(q,z.k==="air"?0:1)} ${z.u}</b>${isFinite(cross)?`ตั้งไว้ ${f(sv,z.k==="air"?0:1)} → พอดีที่ speed ${f(cross,0)} mm/min`:"ยังไม่ได้ใส่ flow rate ที่ตั้ง"}${st?`<br>${st}`:""}</div>`}).join("");
+}
+function calc(){
+  if(window.__syncRanges)window.__syncRanges();
+  const s=S[+sel.value];
+  const D=v("D"),st=v("st"),sp=v("sp"),ep=v("ep"),rd=v("rd"),rho=v("rho");
+  const fir=v("fir")/100,fer=v("fer"),cf=v("cf")/100,ar=v("ar")/100,pc=v("pc")/100;
+  const A=Math.PI/4*D*D,Vth=A*st,tex=sp>0?st*1000/sp:NaN;
+  PATM=v("pa")||1;const ch=isCh();
+  let foam,sol,air,airCh,foamCh;
+  if(ch){foamCh=fir*Vth;sol=fer>0?foamCh/fer:0;airCh=foamCh-sol;air=airCh*(PATM+ep)/PATM;foam=sol+air}
+  else{foam=fir*Vth;sol=fer>0?foam/fer:0;air=foam-sol;airCh=air*PATM/(PATM+ep);foamCh=sol+airCh}
+  const surf=sol*cf,add=ar*Vth,pp=polMode?add*pc*1000:0;
+  $("soilname").textContent=s.n;
+  $("vth").textContent=f(Vth,2);$("tex").textContent=f(tex,1);
+  $("o_foam").textContent=f(ch?foamCh:foam,1);$("o_foamu").textContent=ch?`m³ ใน chamber (= ${f(foam,1)} m³ ที่ 1 atm)`:`m³ ที่ 1 atm (= ${f(foamCh,1)} m³ ใน chamber)`;$("o_sol").textContent=f(sol*1000,0);$("o_air").textContent=f(air,1);
+  $("o_surf").textContent=f(surf*1000,1);$("o_add").textContent=f(add*1000,0);
+  $("o_addl").textContent=polMode?"Additive (polymer)":"Additive (น้ำ)";
+  $("o_pp").textContent=polMode?f(pp,1):"0";
+  $("chtx").textContent=ch?`ค่าเดียวกันคิดจากปริมาณที่ออกจากปั๊ม (= Enzan): FIR ${f(foam/Vth*100,1)} %, FER ${f(sol>0?foam/sol:NaN,1)}`:`ค่าเดียวกันคิดเป็นปริมาตรใน chamber (EP ${f(ep,1)} bar, ใช้เทียบกับ Excel): FIR ${f(foamCh/Vth*100,1)} %, FER ${f(sol>0?foamCh/sol:NaN,1)}`;
+  const r=x=>tex>0?x*1000/tex:NaN; /* m3/ring -> L/min */
+  /* air setting */
+  const dp=v("dp"),Pset=ep+dp,share=PORTS.find(p=>p.id==="F1").sh/100;
+  const airAt=x=>Math.max(0,x*Vth*(1-1/(s.fer||1))); /* table (Enzan, 1 atm) FIR x with table FER -> air Nm3/ring */
+  $("o_airp").textContent=f(r(air)*share,0);
+  $("o_airr").textContent=`${f(r(airAt(s.p10/100))*share,0)}–${f(r(airAt(s.p90/100))*share,0)}`;
+  $("o_airP").textContent=f(Pset,1);
+  $("o_airA").textContent=f(r(air)*share*PATM/(PATM+Pset),0);
+  $("o_ratio").textContent=f(fer-1,1);
+  $("o_comp").textContent=f(r(air)/1000,2);
+  {const fs=PORTS.filter(p=>p.t==="f").map(p=>p.sh/100),as_=PORTS.filter(p=>p.t==="a").map(p=>p.sh/100);
+   const perLine=$("irm").value==="line",erAS=$("erm").value==="as";
+   const irF=fs.map(k=>perLine?v("fir")*k:v("fir")),irP=as_.map(k=>perLine?v("ar")*k:v("ar"));
+   const er=erAS?(sol>0?air/sol:0):fer;
+   const row=(t,a,d,u)=>`<tr><td>${t}</td>${[0,1,2].map(i=>`<td class="num">${a[i]==null?"–":f(a[i],d)+u}</td>`).join("")}</tr>`;
+   $("panel").innerHTML=
+    row("FOAM AUTO · Injection ratio",irF,1," %")+
+    row("FOAM AUTO · Expansion ratio",fs.map(()=>er),1,"")+
+    row("FOAM MANUAL · Solution flow",fs.map(k=>r(sol)*k),1," L/min")+
+    row("FOAM MANUAL · Air flow",fs.map(k=>r(air)*k),0," NL/min")+
+    row(`POLYMER AUTO · Injection ratio${polMode?"":" (น้ำ)"}`,[...irP,null],1," %")+
+    row("POLYMER MANUAL · Flow",[...as_.map(k=>r(add)*k),null],1," L/min");
+   $("panelnote").textContent=`Expansion ratio บนจอ ${erAS?"= Air (NL ที่ 1 atm) ÷ Solution":"= Foam ÷ Solution ที่ฐาน "+(ch?"chamber":"1 atm")} · Injection ratio ${perLine?`ต่อ line = FIR รวม ÷ จำนวน line (foam ${f(v("fir"),1)} % ÷ 3, additive ${f(v("ar"),1)} % ÷ 2)`:"= FIR รวม ใส่เท่ากันทุก line"} · ค่า MANUAL คิดที่ speed ${f(sp,0)} mm/min ถ้า speed เปลี่ยนต้องปรับตาม ส่วน AUTO ปรับให้เอง`;}
+  {const SOD=v("sod"),gr=v("gr")/100,gA=v("ga"),gB=v("gb"),gb=gA+gB>0?gB/(gA+gB):0,gs=[.25,.25,.25,.25];
+   const tvA=Math.PI/4*(D*D-SOD*SOD),tv=tvA*st,qg=gr*tvA*sp;gr_q=qg;gr_k=gr*tvA;gr_b=gb; /* L/min since m2*mm/min = L/min */
+   const GP=[{n:"No.1",x:70,y:70,a:"end",dx:-12},{n:"No.2",x:190,y:70,a:"start",dx:12},{n:"No.3",x:190,y:190,a:"start",dx:12},{n:"No.4",x:70,y:190,a:"end",dx:-12}];
+   $("gports").innerHTML=GP.map(g=>{const q=qg/4,ty=g.y<130?g.y-30:g.y+16,tx=g.x+g.dx;return `<circle cx="${g.x}" cy="${g.y}" r="8" fill="#e8c547" stroke="#1b1f24" stroke-width="2"/>
+     <text x="${tx}" y="${ty}" text-anchor="${g.a}" font-size="11" font-weight="700" fill="#fff" paint-order="stroke" stroke="#1b1f24" stroke-width="3">${g.n}</text>
+     <text x="${tx}" y="${ty+12}" text-anchor="${g.a}" font-size="10.5" fill="#fff" paint-order="stroke" stroke="#1b1f24" stroke-width="3">A ${f(q*(1-gb),1)}</text>
+     <text x="${tx}" y="${ty+24}" text-anchor="${g.a}" font-size="10.5" fill="#f3dc8a" paint-order="stroke" stroke="#1b1f24" stroke-width="3">B ${f(q*gb,2)} L/min</text>`}).join("");
+   $("g_qp").textContent=f(qg/4,1)+" L/min";
+   $("gmini").innerHTML=["No.1","No.2","No.3","No.4"].map(n=>`<tr><td><span style="color:#e8c547">●</span> ${n}</td><td class="num">${f(qg/4*(1-gb),1)}</td><td class="num">${f(qg/4*gb,2)}</td><td class="num">${f(qg/4,1)} L/min</td></tr>`).join("");
+   $("g_tv").textContent=f(tv,2);$("g_tg").textContent=f(tv*gr*1000,0);$("g_q").textContent=f(qg,1);
+   const rw=(t,a,d)=>`<tr><td>${t}</td>${a.map(x=>`<td class="num">${f(x,d)}</td>`).join("")}</tr>`;
+   $("gpanel").innerHTML=rw("Component-A (L/min)",gs.map(k=>qg*k*(1-gb)),1)+rw("Component-B (L/min)",gs.map(k=>qg*k*gb),2)+rw("รวม A + B (L/min)",gs.map(k=>qg*k),1);
+   $("gnote").innerHTML=`Tail void = π/4 × (${f(D,3)}² − ${f(SOD,3)}²) × stroke · Grout (L/min) = ${f(gr*100,0)} % × ${f(tvA,3)} m² × speed ${f(sp,0)} mm/min · แบ่งเท่ากัน 4 port (port ละ 25 %) · ตำแหน่ง port ในรูปเป็นตำแหน่งโดยประมาณ · A : B = ${f(gA,1)} : ${f(gB,1)} (B = ${f(gb*100,1)} % ของ grout)`;}
+  {const capF=v("capF"),capA=v("capA"),Q=tex>0?Vth*1000/tex:NaN;
+   const solL=r(sol)/3,addL=r(add)/2,kS=sol/st/3,kA=add/st/2;
+   const spF=kS>0?capF/kS:Infinity,spA=kA>0?capA/kA:Infinity;
+   const firMax=Q>0?Math.min(100,capF*3*(ch?(foamCh/sol):fer)/Q*100):NaN; /* FIR reachable with this FER */
+   const arMax=Q>0?capA*2/Q*100:NaN;
+   const ok=(x,c)=>x<=c+1e-9;
+   const box=(t,val,sub,bad)=>`<div style="${bad?"background:#4a1f1f;border:1px solid #ff7b6b":""}"><span>${t}</span><b class="num" style="${bad?"color:#ffb3a8":""}">${val}</b>${sub}</div>`;
+   $("caps").innerHTML=
+    box("Foam solution ต่อปั๊ม",`${f(solL,1)} / ${f(capF,0)} L/min`,ok(solL,capF)?`ใช้ ${f(solL/capF*100,0)} % ของปั๊ม`:"เกินกำลังปั๊ม",!ok(solL,capF))+
+    box("Additive ต่อปั๊ม",`${f(addL,1)} / ${f(capA,0)} L/min`,ok(addL,capA)?`ใช้ ${f(addL/capA*100,0)} % ของปั๊ม`:"เกินกำลังปั๊ม",!ok(addL,capA))+
+    box("FIR สูงสุดที่ speed นี้",isFinite(firMax)?f(firMax,0)+" %":"–",`ที่ FER ${f(fer,1)} · ปั๊ม foam ${f(capF,0)} L/min × 3`,v("fir")>firMax)+
+    box("Speed สูงสุดที่ยังได้ตามเป้า",isFinite(Math.min(spF,spA))?f(Math.min(spF,spA),0)+" mm/min":"ไม่จำกัด",`foam ${isFinite(spF)?f(spF,0):"–"} · additive ${isFinite(spA)?f(spA,0):"–"} mm/min · additive สูงสุด ${f(arMax,1)} %`,sp>Math.min(spF,spA));
+   CH.cap={sol:capF,add:capA};}
+  $("airnote").textContent=`ค่าต่อ port คิดจาก Foam pump no.1 (${f(share*100,1)} %) · ช่วง P10–P90 = ลมที่ FIR ${s.p10}–${s.p90} % ที่ FER เท่าเดิม · ลมในท่อที่ ${f(Pset,1)} bar ถูกบีบเหลือ 1/${f((PATM+Pset)/PATM,2)} ของค่า NL · แรงดันเผื่อ ${f(dp,1)} bar เป็นค่าตั้งต้น ให้ปรับตามที่หน้างานใช้จริง`;
+  const fsum=PORTS.filter(p=>p.t==="f").reduce((a,p)=>a+p.sh,0),asum=PORTS.filter(p=>p.t==="a").reduce((a,p)=>a+p.sh,0);
+  const R={};
+  const rows=PORTS.map((p,i)=>{
+    const k=p.sh/100;
+    if(p.t==="f"){R[p.id]=r(sol)*k;R[p.id+"a"]=r(air)*k;return `<tr><td><span class="dot" style="background:var(--acc)"></span>${p.n} (${p.w})</td><td><input type="number" step="0.1" data-p="${i}" value="${p.sh}" aria-label="สัดส่วน ${p.n}"></td><td class="num">${f(r(sol)*k,1)}</td><td class="num">${f(r(air)*k,0)}</td><td class="num">${f(r(air)*k*PATM/(PATM+Pset),0)}</td><td class="num">${f(r(foam)*k,0)}</td><td class="num">${f(r(surf)*k,2)}</td><td class="num">–</td><td class="num">${f(sol*k*1000,0)}</td><td class="num">${f(air*k,2)}</td></tr>`}
+    R[p.id]=r(add)*k;return `<tr><td><span class="dot" style="background:var(--add)"></span>${p.n} (${p.w})</td><td><input type="number" step="0.1" data-p="${i}" value="${p.sh}" aria-label="สัดส่วน ${p.n}"></td><td class="num">–</td><td class="num">–</td><td class="num">–</td><td class="num">–</td><td class="num">–</td><td class="num">${f(r(add)*k,1)}</td><td class="num">${f(add*k*1000,0)}</td><td class="num">–</td></tr>`});
+  if(!$("ptbl").contains(document.activeElement)){
+    $("ptbl").innerHTML=`<thead><tr><th>Port</th><th>สัดส่วน %</th><th>Solution L/min</th><th>Air NL/min (ตั้ง)</th><th>Air L/min @ ${f(Pset,1)} bar</th><th>Foam L/min (1 atm)</th><th>Agent L/min</th><th>Additive L/min</th><th>ของเหลว L/ring</th><th>Air Nm³/ring</th></tr></thead><tbody>${rows.join("")}</tbody>
+    <tfoot><tr><td><b>รวม foam</b></td><td class="num">${f(fsum,1)}</td><td class="num">${f(r(sol),1)}</td><td class="num">${f(r(air),0)}</td><td class="num">${f(r(air)*PATM/(PATM+Pset),0)}</td><td class="num">${f(r(foam),0)}</td><td class="num">${f(r(surf),2)}</td><td>–</td><td class="num">${f(sol*1000,0)}</td><td class="num">${f(air,2)}</td></tr>
+    <tr><td><b>รวม additive</b></td><td class="num">${f(asum,1)}</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td class="num">${f(r(add),1)}</td><td class="num">${f(add*1000,0)}</td><td>–</td></tr></tfoot>`;
+  } else {
+    /* keep focus while typing: update only numeric cells */
+    const tb=$("ptbl").tBodies[0];tb.querySelectorAll("tr").forEach((tr,i)=>{const tmp=document.createElement("tbody");tmp.innerHTML=rows[i];[...tmp.rows[0].cells].forEach((c,j)=>{if(j>1)tr.cells[j].textContent=c.textContent})});
+  }
+  const bad=[];if(Math.abs(fsum-100)>0.5)bad.push(`foam รวม ${f(fsum,1)} %`);if(Math.abs(asum-100)>0.5)bad.push(`additive รวม ${f(asum,1)} %`);
+  $("psum").innerHTML=bad.length?`<span class="warn">สัดส่วนไม่ครบ 100 %: ${bad.join(", ")}</span>`:"สัดส่วนครบ 100 % ทั้งสองกลุ่ม · ตัวเลขบนรูปหัวเจาะคือ solution (+ air) / additive ต่อ port";
+  const liq=sol+add,wIn=rho*Vth,wTot=wIn+liq;
+  CH.w={wIn,wTot,liq,Vth,st,rho};
+  $("chk").innerHTML=[
+    [`Foam agent ต่อวัน (${f(rd,0)} ring)`,f(surf*1000*rd,0)+" L"],
+    ["Additive ต่อวัน",f(add*rd,1)+" m³"],
+    ["Polymer ต่อวัน",polMode?f(pp*rd,0)+" kg":"– (ฉีดน้ำ)"]
+  ].map(a=>`<tr><td>${a[0]}</td><td class="num">${a[1]}</td></tr>`).join("");
+  const mx=Math.max(ch?50:100,s.p90*1.25,v("fir")*1.1);
+  const b10=ch?toCh(s.p10,s.fer,ep).fir:s.p10,b90=ch?toCh(s.p90,s.fer,ep).fir:s.p90;
+  $("band").style.left=(b10/mx*100)+"%";$("band").style.width=((b90-b10)/mx*100)+"%";
+  $("mark").style.left=`calc(${Math.min(100,v("fir")/mx*100)}% - 2px)`;
+  $("bandtx").textContent=`P10 ${f(b10,1)} % – P90 ${f(b90,1)} % ${ch?"(แปลงจาก Enzan เป็นฐาน chamber)":""} · ค่าที่ใช้ ${f(v("fir"),1)} %`;
+  CH.sp=sp;CH.st=st;CH.k={sol:sol/st,air:air/st,add:add/st,gr:gr_k};CH.q={sol:[r(sol),3],air:[r(air),3],add:[r(add),2],grA:[gr_q*(1-gr_b),4],grB:[gr_q*gr_b,4]};
+  drawFace(s,R);check();drawChart();drawChart2();
+}
+
+function check(){
+  const s=S[+sel.value],D=v("D"),rho=v("rho"),ep=v("ep");PATM=v("pa")||1;
+  const Vth=Math.PI/4*D*D*v("a_st"),t=v("a_t");
+  const pct=(x,sv)=>sv>0&&isFinite(x)?f(x/sv*100,0)+" %":"–";
+  let S1=0,A1=0;
+  document.querySelectorAll("#vtbl tbody tr").forEach(tr=>{
+    const n=[...tr.querySelectorAll("input")].map(i=>parseFloat(i.value)||0),[svs,sva,vs,va]=n;S1+=vs;A1+=va;
+    const qs=t>0?vs*1000/t:NaN,qa=t>0?va*1000/t:NaN,c=tr.cells;
+    c[5].textContent=f(qs,1);c[6].textContent=pct(qs,svs);c[7].textContent=f(qa,0);c[8].textContent=pct(qa,sva);
+    c[6].style.color=svs>0&&Math.abs(qs/svs-1)>0.2?"var(--bad)":"";c[8].style.color=sva>0&&Math.abs(qa/sva-1)>0.2?"var(--bad)":"";
+    c[9].textContent=Vth>0?f((vs+va)/Vth*100,1)+" %":"–";c[10].textContent=vs>0?f((vs+va)/vs,2):"–";
+  });
+  let AD=0;
+  document.querySelectorAll("#vtbl2 tbody tr").forEach(tr=>{
+    const [sv,vol]=[...tr.querySelectorAll("input")].map(i=>parseFloat(i.value)||0);AD+=vol;
+    const q=t>0?vol*1000/t:NaN,c=tr.cells;
+    c[3].textContent=f(q,1);c[4].textContent=pct(q,sv);c[4].style.color=sv>0&&Math.abs(q/sv-1)>0.2?"var(--bad)":"";
+    c[5].textContent=Vth>0?f(vol/Vth*100,1)+" %":"–";
+  });
+  let GA=0,GB=0;
+  document.querySelectorAll("#vtbl3 tbody tr").forEach(tr=>{
+    const [sa,sb,va,vb]=[...tr.querySelectorAll("input")].map(i=>parseFloat(i.value)||0);GA+=va;GB+=vb;
+    const qa=t>0?va*1000/t:NaN,qb=t>0?vb*1000/t:NaN,c=tr.cells,has=va+vb>0;
+    c[5].textContent=has?f(qa,1):"–";c[6].textContent=has?pct(qa,sa):"–";c[7].textContent=has?f(qb,2):"–";c[8].textContent=has?pct(qb,sb):"–";
+    c[9].textContent=has?f(vb/(va+vb)*100,1)+" %":"–";
+  });
+  const F=S1+A1,FIR=F/Vth*100,FER=S1>0?F/S1:NaN,AR=AD/Vth*100;
+  const st_=v("a_st"),spAvg=t>0?st_*1000/t:NaN,spScr=v("a_sp");
+  const tv=Math.PI/4*(D*D-v("sod")**2)*st_,GR=(GA+GB)/tv*100;
+  const FIRch=(S1+A1*PATM/(PATM+ep))/Vth*100;
+  const inb=FIR>=s.p10&&FIR<=s.p90;
+  const W=v("a_w"),items=[
+    ["FIR รวม (ออกจากปั๊ม)",f(FIR,1)+" %",inb?"g":"r",`ช่วง OLE ${s.n}: ${s.p10}–${s.p90} %`],
+    ["FIR รวม (ใน chamber)",f(FIRch,1)+" %","",`EP ${f(ep,1)} bar · เทียบกับ Excel`],
+    ["FER (ออกจากปั๊ม)",f(FER,2),"",`Air : Solution = ${f(FER-1,2)}`],
+    ["Additive ratio",f(AR,1)+" %","",`รวม 2 line ${f(AD*1000,0)} L`],
+    ["Speed เฉลี่ย (stroke ÷ เวลา)",f(spAvg,1)+" mm/min","",spScr>0?`บนจอ ${f(spScr,1)} mm/min · ต่าง ${f((spAvg/spScr-1)*100,0)} %`:"ใส่ speed บนจอเพื่อเทียบ"],
+    ["Grouting ratio",GA+GB>0?f(GR,0)+" %":"–",GA+GB>0?(GR>=v("gr")-5?"g":"r"):"",GA+GB>0?`${f((GA+GB)*1000,0)} L ÷ tail void ${f(tv,2)} m³ · เป้า ${f(v("gr"),0)} %`:"ใส่ VOL ของ grout"],
+    ["Q ดินเฉลี่ย",t>0?f(Vth/t*1000,0)+" L/min":"–","",`V ดิน ${f(Vth,2)} m³ ÷ ${f(t,1)} min`]];
+  if(W>0){const NSR=(W/rho-S1-AD)/Vth*100;items.push(["Net soil ratio",f(NSR,0)+" %",NSR>110||NSR<90?"r":"g",`ρ = ${f(rho,2)} t/m³`])}
+  $("aout").innerHTML=items.map(a=>`<div class="o ${a[2]}"><small>${a[0]}</small><b class="num">${a[1]}</b><small>${a[3]}</small></div>`).join("");
+}
+function scr(){
+  const D=v("D"),A=Math.PI/4*D*D,Q=A*v("s_sp")/1000*1000; /* L/min of soil */
+  PATM=v("pa")||1;const so=v("s_sol"),ai=v("s_air"),po=v("s_pol"),fo=so+ai,ep=v("ep"),foc=so+ai*PATM/(PATM+ep);
+  const it=[["FIR รวม (1 atm)",Q>0?f(fo/Q*100,1)+" %":"–",`ถ้าจอตั้ง 15 % แล้วได้ ≈ 15 % → ค่ารวม · ≈ 45 % → ต่อ line`],
+   ["FIR รวม (chamber)",Q>0?f(foc/Q*100,1)+" %":"–",`EP ${f(ep,1)} bar · Foam : Solution = ${so>0?f(foc/so,2):"–"} (แบบ Excel)`],
+   ["FIR ต่อ line (เฉลี่ย)",Q>0?f(fo/3/Q*100,1)+" %":"–","foam ของ 1 line ÷ Q ดิน"],
+   ["Air : Solution",so>0?f(ai/so,1):"–","ถ้าเท่ากับ Expansion ratio บนจอ → นิยาม Air : Solution"],
+   ["Foam : Solution (FER)",so>0?f(fo/so,1):"–","ถ้าเท่ากับ Expansion ratio บนจอ → นิยาม Foam : Solution"],
+   ["Polymer ratio รวม",Q>0?f(po/Q*100,1)+" %":"–",`Q ดิน = ${f(Q,0)} L/min`],
+   ["Grouting ratio",v("s_gr")>0&&v("s_sp")>0?f(v("s_gr")/(Math.PI/4*(D*D-v("sod")**2)*v("s_sp"))*100,0)+" %":"–",`tail void ${f(Math.PI/4*(D*D-v("sod")**2)*v("s_sp"),1)} L/min ที่ speed นี้`]];
+  $("sout").innerHTML=it.map(a=>`<div class="o"><small>${a[0]}</small><b class="num">${a[1]}</b><small>${a[2]}</small></div>`).join("");
+}
+function table(){
+  $("st_tbl").innerHTML=`<thead><tr><th>ชั้นดิน</th>${HDR.map(h=>`<th>${h}</th>`).join("")}<th>Polymer</th><th style="text-align:left">ที่มา</th></tr></thead><tbody>`+
+   S.map((s,i)=>`<tr><td><span class="sw" style="background:${s.c}"></span>${esc(s.n)}</td>${KEYS.map(k=>`<td><input type="number" step="0.1" data-i="${i}" data-k="${k}" value="${s[k]}" aria-label="${esc(s.n)} ${k}"></td>`).join("")}<td style="text-align:center"><input type="checkbox" data-i="${i}" data-k="pol" ${s.pol?"checked":""} aria-label="${esc(s.n)} ใช้ polymer"></td><td class="mut" style="text-align:left">${esc(s.src||"แก้เอง")}</td></tr>`).join("")+"</tbody>";
+}
+$("st_tbl").addEventListener("input",e=>{const t=e.target,k=t.dataset.k;if(!k)return;const row=S[+t.dataset.i];row[k]=k==="pol"?t.checked:(parseFloat(t.value)||0);if(!/แก้เอง/.test(row.src||""))row.src=(row.src||"")+" · แก้เอง";const sc=t.closest("tr").lastElementChild;if(sc)sc.textContent=row.src;save();if(+t.dataset.i===+sel.value)fill();calc()});
+$("ptbl").addEventListener("input",e=>{const t=e.target;if(t.dataset.p==null)return;PORTS[+t.dataset.p].sh=parseFloat(t.value)||0;save();calc()});
+$("ptbl").addEventListener("focusout",()=>setTimeout(calc,0));
+["irm","erm"].forEach(id=>$(id).addEventListener("change",calc));
+$("basis").addEventListener("change",()=>{fill();calc()});
+sel.addEventListener("change",()=>{try{localStorage.setItem("tbmcond_si",sel.value)}catch(e){}fill();calc()});
+$("mW").addEventListener("click",()=>{setMode(false);calc()});
+$("mP").addEventListener("click",()=>{setMode(true);calc()});
+$("reset").addEventListener("click",()=>{fill();calc()});
+$("def").addEventListener("click",()=>{SOILS0=buildSoils(SRC);S=JSON.parse(JSON.stringify(SOILS0));save();table();fill();calc()});
+$("srcsel").value=SRC;
+$("srcsel").addEventListener("change",()=>{SRC=$("srcsel").value;SOILS0=buildSoils(SRC);S=JSON.parse(JSON.stringify(SOILS0));save();table();fill();calc()});
+$("cp").addEventListener("click",async()=>{
+  const txt=["ชั้นดิน\tFIR med %\tFIR P10 %\tFIR P90 %\tFER\tcf %\tAdditive %\tPolymer",...S.map(s=>s.n+"\t"+KEYS.map(k=>s[k]).join("\t")+"\t"+(s.pol?"Y":"N"))].join("\n");
+  try{await navigator.clipboard.writeText(txt);$("cpmsg").textContent="คัดลอกแล้ว"}catch(e){$("cpmsg").textContent="คัดลอกไม่ได้ในหน้านี้"}
+});
+document.querySelectorAll("#f input").forEach(x=>x.addEventListener("input",calc));
+document.querySelectorAll(".chk input,#vtbl input,#vtbl2 input,#vtbl3 input").forEach(x=>x.addEventListener("input",()=>{check();scr()}));
+$("chser").innerHTML=SER.map(z=>`<button type="button" data-k="${z.k}" aria-pressed="true"><i style="background:${z.c}"></i>${z.n}</button>`).join("");
+$("chser").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;CH.on[b.dataset.k]=!CH.on[b.dataset.k];b.setAttribute("aria-pressed",String(CH.on[b.dataset.k]));drawChart()});
+$("cvP").addEventListener("click",()=>{CH.per=true;$("cvP").setAttribute("aria-pressed","true");$("cvT").setAttribute("aria-pressed","false");drawChart()});
+$("cvT").addEventListener("click",()=>{CH.per=false;$("cvT").setAttribute("aria-pressed","true");$("cvP").setAttribute("aria-pressed","false");drawChart()});
+$("cxr").addEventListener("input",()=>{$("cx").value=$("cxr").value;drawChart()});
+$("cx").addEventListener("input",()=>{$("cxr").value=$("cx").value;drawChart()});
+const chRO=new ResizeObserver(()=>drawChart());chRO.observe($("chart"));
+
+table();fill();calc();scr();
+(async()=>{
+  const sm=window.claude&&window.claude.use?await window.claude.use("sample"):null;
+  if(!sm)return;let lim=null;try{lim=await sm.limits()}catch(e){}
+  if(!lim||!lim.images)return;
+  $("upbox").style.display="grid";
+  let blob=null;
+  $("upf").addEventListener("change",async()=>{const fl=$("upf").files[0];if(!fl)return;
+    try{const bm=await createImageBitmap(fl),sc=Math.min(1,1800/Math.max(bm.width,bm.height)),cv=document.createElement("canvas");cv.width=Math.round(bm.width*sc);cv.height=Math.round(bm.height*sc);cv.getContext("2d").drawImage(bm,0,0,cv.width,cv.height);
+      blob=await new Promise(r=>cv.toBlob(r,"image/jpeg",0.9));}catch(e){blob=fl}
+    $("upimg").src=URL.createObjectURL(blob);$("upimg").style.display="block";$("upgo").disabled=false;$("upmsg").textContent="พร้อมอ่านค่า กดปุ่มด้านบน";$("upsum").textContent="";});
+  const num=x=>{const n=parseFloat(String(x).replace(/,/g,""));return isFinite(n)?n:null};
+  $("upgo").addEventListener("click",async()=>{
+    if(!blob)return;$("upgo").disabled=true;$("upmsg").textContent="กำลังอ่านค่าจากรูป…";
+    const prompt=`This image is a TBM data logger screen (ARiGATAYA viewer, Enzan) from an EPB tunnel boring machine. Read the numbers exactly as shown. Return ONLY JSON with this shape, numbers as plain numbers, null if a value is not visible:
+{"ring":number,"date":string,"net_stroke_mm":number,"net_ex_time_min":number,"jack_speed_mm_min":[numbers from THRUST JACK SPEED boxes],"earth_pressure_kPa":[numbers from Earth pressure boxes],
+"foam":[{"line":1,"sol_flow_l_min":n,"air_flow_l_min":n,"sol_vol_m3":n,"air_vol_m3":n},{"line":2,...},{"line":3,...}],
+"additive":[{"line":1,"flow_l_min":n,"vol_m3":n},{"line":2,...}],
+"grout":[{"port":1,"a_flow":n,"b_flow":n,"a_vol_m3":n,"b_vol_m3":n},{"port":2,...},{"port":3,...},{"port":4,...}]}
+FOAM table rows: SOL.FLOW, AIR.FLOW, SOL. VOL(m3), AIR VOL(m3) with columns No.1 No.2 No.3. ADDITIVE table: FLOW and VOL(m3) columns No.1 No.2 (VOL row has per-line values above a total). GROUT table: columns No.1..No.4 each with A and B; FLOW row and VOL(m3) row.`;
+    try{
+      const d=await sm.json(prompt,{images:[blob],modelTier:"default"});
+      if(!d||typeof d!=="object")throw {message:"อ่านค่าไม่ได้"};
+      const setv=(el,x)=>{if(x!=null&&el){el.value=x}};
+      if(d.ring!=null)$("a_ring").value=`R${num(d.ring)}${d.date?" ("+String(d.date)+")":""}`;
+      if(num(d.net_stroke_mm))$("a_st").value=(num(d.net_stroke_mm)/1000).toFixed(3);
+      setv($("a_t"),num(d.net_ex_time_min));
+      const js=(d.jack_speed_mm_min||[]).map(num).filter(x=>x>0);if(js.length)$("a_sp").value=(js.reduce((a,b)=>a+b,0)/js.length).toFixed(1);
+      const fr=document.querySelectorAll("#vtbl tbody tr");(d.foam||[]).forEach((o,i)=>{const r=fr[i];if(!r)return;const ins=r.querySelectorAll("input");setv(ins[2],num(o.sol_vol_m3));setv(ins[3],num(o.air_vol_m3))});
+      const ar=document.querySelectorAll("#vtbl2 tbody tr");(d.additive||[]).forEach((o,i)=>{const r=ar[i];if(!r)return;setv(r.querySelectorAll("input")[1],num(o.vol_m3))});
+      const gr=document.querySelectorAll("#vtbl3 tbody tr");(d.grout||[]).forEach((o,i)=>{const r=gr[i];if(!r)return;const ins=r.querySelectorAll("input");setv(ins[2],num(o.a_vol_m3));setv(ins[3],num(o.b_vol_m3))});
+      check();scr();
+      const ep=(d.earth_pressure_kPa||[]).map(num).filter(x=>x>0),epa=ep.length?ep.reduce((a,b)=>a+b,0)/ep.length:null;
+      const ul=document.createElement("ul");ul.style.margin="0";ul.style.paddingLeft="18px";
+      const li=t=>{const e=document.createElement("li");e.textContent=t;ul.appendChild(e)};
+      li(`Ring ${d.ring??"–"} · net stroke ${d.net_stroke_mm??"–"} mm · net ex. time ${d.net_ex_time_min??"–"} min · speed เฉลี่ย ${js.length?f(js.reduce((a,b)=>a+b,0)/js.length,1):"–"} mm/min`);
+      li(`Earth pressure เฉลี่ย ${epa?f(epa,0)+" kPa ("+f(epa/100,2)+" bar)":"–"}`);
+      (d.foam||[]).forEach(o=>li(`Foam No.${o.line}: flow ${o.sol_flow_l_min??"–"} / ${o.air_flow_l_min??"–"} L/min · VOL ${o.sol_vol_m3??"–"} / ${o.air_vol_m3??"–"} m³`));
+      (d.additive||[]).forEach(o=>li(`Additive No.${o.line}: flow ${o.flow_l_min??"–"} L/min · VOL ${o.vol_m3??"–"} m³`));
+      (d.grout||[]).forEach(o=>li(`Grout No.${o.port}: VOL A ${o.a_vol_m3??"–"} / B ${o.b_vol_m3??"–"} m³`));
+      $("upsum").textContent="";$("upsum").appendChild(ul);
+      $("upmsg").textContent="ใส่ค่าลงตารางด้านล่างแล้ว ผลเช็กอยู่ใต้ตาราง · เทียบตัวเลขกับรูปอีกครั้ง ถ้าอ่านผิดแก้ในตารางได้เลย";
+      $("aout").closest("details")&&($("aout").closest("details").open=true);$("aout").scrollIntoView({behavior:"smooth",block:"center"});
+    }catch(e){
+      $("upmsg").textContent=e&&e.code==="rate_limited"?"เรียกใช้บ่อยเกินไป รอสักครู่แล้วลองใหม่":e&&e.code==="not_granted"?"ยังไม่ได้อนุญาตให้หน้านี้อ่านรูป":"อ่านค่าไม่สำเร็จ ลองรูปที่ชัดกว่านี้ หรือกรอกเองในตาราง";
+    }finally{$("upgo").disabled=false}
+  });
+})();
+}
+</script>
+</body>
+</html>
